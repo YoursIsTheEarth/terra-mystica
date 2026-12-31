@@ -77,7 +77,12 @@ If players tie for a scoring place, they SHALL share the points of the tied plac
 - **THEN** both SHALL be winners
 
 ### Requirement: Final conversion window
-During final scoring, players MAY convert resources and MAY sacrifice power. They SHALL NOT take ordinary actions.
+Config flag `finalConversion` SHALL be `auto` by default, or `manual`. In `auto`, leftovers SHALL be converted greedily (rulebook p.16). In `manual`, players MAY convert resources and MAY sacrifice power. They SHALL NOT take ordinary actions.
+
+#### Scenario: Auto conversion is the default
+- **GIVEN** a finished game with default config and leftover workers
+- **WHEN** final scoring runs
+- **THEN** those workers SHALL be converted to coins without a player choice
 
 #### Scenario: Sacrifice during final scoring
 - **GIVEN** final scoring has begun and a player has tokens in bowl II

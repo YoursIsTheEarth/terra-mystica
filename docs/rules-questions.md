@@ -1,60 +1,43 @@
-# Open rules questions
+# Rules decisions
 
-These items need a decision from Luke before or during the engine milestone. Specs currently follow the reading named in each item.
+Luke decided these items. The specs follow the decisions below. All questions are decided.
 
 ## 1. Starting victory points
 
-- The 2012 printing starts every faction at 20.
-- The current Feuerland English rulebook appendix prints per-faction starting points: Fakirs 30; Auren, Alchemists, and Giants 25; Darklings, Cultists, and Engineers 15; every other base faction 20.
-- The September 2020 Feuerland sheet matches that current-rulebook table on the base map.
-- Specs store both presets in a config table and default to `current-rulebook` until Luke chooses.
+Decided. The default is the current-rulebook per-faction table (rulebook p.6 and p.20): Fakirs 30; Auren, Alchemists, and Giants 25; Darklings, Cultists, and Engineers 15; every other base faction 20. The original-2012 flat 20 is a config option. The fixed intro setup always uses 20.
 
-Decision needed: keep the current-rulebook default, switch the default to 20, or expose both as a lobby option.
+## 2. Which printing is the base game
 
-## 2. Which printing is "the base game"
-
-Later English rulebooks list 9 scoring tiles, 10 bonus cards, and 14 town tiles. Those extra pieces are the Fire & Ice temple scoring tile, the shipping-scoring bonus card, and the Essen promo town tiles.
-
-Decision needed: lock Milestone 2 to the original 8 / 9 / 10 counts, or include the later extras as optional modules.
+Decided. The default uses the original 8 scoring tiles, 9 bonus cards, and 10 town tiles. The v3.0 extras are optional modules, off by default: the temple scoring tile, the shipping bonus card, and the 4 Essen 2013 promo town tiles.
 
 ## 3. Scoring-tile shuffle
 
-The official update forbids the spade scoring tile in rounds 5 and 6 by setting it aside and redrawing. The FAQ notes that this slightly lowers that tile's chance of appearing. jsnell/terra-mystica instead reshuffles the six tiles until the spade tile is not in round 5 or 6.
-
-Decision needed: implement the official set-aside redraw, or the snellman reshuffle.
+Decided. Keep the spade scoring tile out of rounds 5 and 6 with the rulebook set-aside-and-redraw (p.6). Do not reshuffle the six tiles.
 
 ## 4. Two-player game
 
-The printed 2-player game uses the same map and rules, with 5 bonus cards. Community variants add dummy cult markers. No official dummy-player rule is in the base rulebook.
-
-Decision needed: ship printed 2-player rules only.
+Decided. Use the printed 2-player rules only. No dummy cult markers.
 
 ## 5. Turn order after passing
 
-Printed rules make the first passer the next start player; everyone else continues clockwise from that player. Fire & Ice adds optional variable turn order.
-
-Decision needed: confirm that variable turn order stays out of the base engine.
+Decided. No variable turn order. The first player to pass starts the next round (p.14). Everyone else continues clockwise from that player.
 
 ## 6. Introductory fixed setup
 
-The rulebook includes a teaching setup with preset factions, dwellings, scoring tiles, and bonus cards.
-
-Decision needed: implement only the variable main game, or also the teaching setup.
+Decided. Include the fixed intro setup (p.4-5, p.8) as an option. The variable main game remains the default.
 
 ## 7. End-game conversion order
 
-Final resource scoring converts leftover priests, workers, and convertible power into coins, then awards points per coins. Bowl III power converts 1-for-1 to coins. Bowl II power converts only by sacrificing. Bowl I power does not convert. Because 1 power already buys 1 coin, spending 3 power for a worker or 5 power for a priest cannot produce more coins than converting that power directly. Greedy conversion is therefore always optimal, so auto-convert is safe.
-
-Decision needed: none for correctness. Auto-convert may still be offered as a convenience.
+Decided. Final scoring auto-converts leftovers greedily (p.16). Config flag `finalConversion` is `auto` by default, or `manual`.
 
 ## 8. Favor-tile copy counts versus unique types
 
-There are 12 favor-tile types and 28 physical tiles. A player may hold only one tile of each type.
-
-Decision needed: none if the engine tracks types and remaining copies. Confirm that Chaos Magicians still cannot take two copies of the same type.
+Decided. Chaos Magicians cannot take two of the same favor tile (p.18).
 
 ## 9. Unused Halfling and Alchemist spades
 
-The specs pay Halfling points and post-stronghold Alchemist power when a spade is gained. The rulebook awards those rewards for each spade received, regardless of source. Snellman scores the gain and forces leftover spades into a transform step. A BoardGameGeek FAQ line says an unused spade does not pay. That FAQ claim is unverified here and is not treated as fact.
+Decided. Halflings victory points and Alchemists post-stronghold power pay only for spades actually used to terraform. This reverses the earlier pay-on-gain reading. Sources: BGG FAQ sections 3.2 and 3.3, and https://boardgamegeek.com/thread/893170/article/10686717. Rulebook p.20 wording and snellman pay on gain; that reading is recorded, and the default config flag `spadeReward` is `used`. The alternate value is `gained`.
 
-Decision needed: none unless a primary source is found that contradicts payment on gain.
+## 10. Default branch
+
+Decided. The default branch stays `master`.

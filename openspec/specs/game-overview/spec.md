@@ -44,7 +44,7 @@ Each faction color SHALL have 8 dwellings, 4 trading houses, 3 temples, 1 strong
 - **THEN** the build SHALL be rejected
 
 ### Requirement: Shared components
-The table SHALL include the base map, the cult board, 6 power actions, 12 favor-tile types, 9 bonus cards, 8 scoring tiles, and 10 town tiles. Later printings that add extra tiles are out of scope unless Luke expands the project.
+The default table SHALL include the base map, the cult board, 6 power actions, 12 favor-tile types, 9 bonus cards, 8 scoring tiles, and 10 town tiles. The temple scoring tile, shipping bonus card, and 4 Essen promo town tiles SHALL be optional modules, off by default.
 
 #### Scenario: Base tile counts
 - **GIVEN** a new base-game setup

@@ -168,9 +168,9 @@ Abilities:
 
 - Auren: no starting ability. Stronghold: take 1 favor tile, then once per round advance 2 steps on one cult track.
 - Witches: +5 points per town. Stronghold: once per round, place a free dwelling on any empty Forest hex that was Forest at the start of the action, ignoring adjacency.
-- Alchemists: may exchange points and coins in either direction whenever they choose, including off turn. One point buys one coin; two coins buy one point. Stronghold: gain 12 power once, then 2 power for each spade gained by any means.
+- Alchemists: may exchange points and coins in either direction whenever they choose, including off turn. One point buys one coin; two coins buy one point. Stronghold: gain 12 power once, then 2 power for each spade actually used to terraform when `spadeReward` is `used`.
 - Darklings: pay 1 priest per spade and score 2 points for each such priest. Stronghold: once, convert up to 3 workers into priests.
-- Halflings: +1 point for each spade gained, paid when the spade is gained. The rulebook awards this for every spade received, regardless of source. Snellman scores the gain immediately and forces leftover spades into a transform step. Stronghold: gain 3 spades at once, usable on several hexes, with at most one dwelling.
+- Halflings: +1 point for each spade actually used to terraform when `spadeReward` is `used`. Stronghold: gain 3 spades at once, usable on several hexes, with at most one dwelling.
 - Mermaids: may ignore one river hex when founding a town, placing the town tile on that river. The rulebook only says the player decides if and when to use this. Snellman towns.pm and commands.pm, and the BoardGameGeek FAQ, restrict it to the Mermaids' own turn and forbid a river that already touches one of their towns. After that town exists, the two sides count as connected for growing it. Stronghold: free shipping step and its points.
 - Swarmlings: +3 workers per town. Stronghold: once per round, upgrade a dwelling to a trading house for free.
 - Chaos Magicians: 2 favor tiles per temple or sanctuary. Stronghold: once per round, take two actions in a row. Either action MAY be passing.

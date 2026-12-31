@@ -30,7 +30,7 @@ Examples:
 | FAV12 | Air +1 | pass points 2/3/3/4 for 1/2/3/4 trading houses |
 
 ### Requirement: Town tiles
-The base game SHALL have two copies of each of 5 town tiles. A player MAY hold more than one copy of the same town tile. Founding a town SHALL award the tile's points and its one-time reward, plus any town points on the current scoring tile. If no town tile remains, a new town SHALL NOT be founded.
+The default game SHALL have two copies of each of 5 town tiles. The 4 Essen promo town tiles SHALL be an optional module, off by default. A player MAY hold more than one copy of the same town tile. Founding a town SHALL award the tile's points and its one-time reward, plus any town points on the current scoring tile. If no town tile remains, a new town SHALL NOT be founded.
 
 #### Scenario Outline: Each town tile
 - **GIVEN** a player founds a town and chooses `<tile>`
@@ -46,7 +46,7 @@ Examples:
 | cults | 8 | 1 step on each cult |
 
 ### Requirement: Bonus cards
-The 9 base bonus cards SHALL match the table below. Passing SHALL return the current card and take one of the three face-up cards, collecting any coins on it. The returned card SHALL NOT be taken back immediately. Round 6 SHALL NOT award a new card.
+The default game SHALL use the 9 base bonus cards below. The shipping bonus card SHALL be an optional module, off by default. Passing SHALL return the current card and take one of the three face-up cards, collecting any coins on it. The returned card SHALL NOT be taken back immediately. Round 6 SHALL NOT award a new card.
 
 #### Scenario Outline: Each bonus card
 - **GIVEN** a player holds bonus card `<id>`
@@ -71,7 +71,7 @@ Examples:
 - **THEN** the player SHALL receive those 2 coins
 
 ### Requirement: Scoring tiles
-The 8 base scoring tiles SHALL match the table below. Cult bonuses SHALL pay as many times as the requirement is met. Positions SHALL NOT be spent. Round 6 pays the action-phase half only.
+The default game SHALL use the 8 base scoring tiles below. The temple scoring tile SHALL be an optional module, off by default. Cult bonuses SHALL pay as many times as the requirement is met. Positions SHALL NOT be spent. Round 6 pays the action-phase half only.
 
 #### Scenario Outline: Each scoring tile
 - **GIVEN** scoring tile `<id>` is the current round tile

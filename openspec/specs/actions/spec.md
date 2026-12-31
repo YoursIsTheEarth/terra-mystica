@@ -47,7 +47,7 @@ A special action SHALL be free, usable once per round, and legal only if its eff
 - **THEN** the action SHALL be rejected
 
 ### Requirement: Passing
-A player who cannot or will not act SHALL pass. The first passer SHALL become start player next round. Passing SHALL score any pass points from the bonus card, favor tiles, or Engineers stronghold, then take a new bonus card except in round 6.
+A player who cannot or will not act SHALL pass. The first passer SHALL become start player next round (rulebook p.14). Later passers SHALL NOT change that order. Variable turn order SHALL NOT be used. Passing SHALL score any pass points from the bonus card, favor tiles, or Engineers stronghold, then take a new bonus card except in round 6.
 
 #### Scenario: First passer starts next round
 - **GIVEN** player C is the first to pass in round 2

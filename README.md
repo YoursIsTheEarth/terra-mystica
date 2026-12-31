@@ -2,7 +2,7 @@
 
 A networked multiplayer table for the Terra Mystica base game. The rules engine is authoritative on the server. Players connect over a private Tailscale network. The interface is meant to feel like sitting at the physical board: map, faction boards, pieces, cult tracks, and resources, with mouse and keyboard first and a layout that can later support phones.
 
-This repository is at Milestone 1: research and specifications only. There is no game code yet.
+Milestone 1 is the rules specs. Milestone 2 adds the rules engine and tests.
 
 ## Disclaimer
 

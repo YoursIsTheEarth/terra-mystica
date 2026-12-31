@@ -46,16 +46,21 @@ Dwarves and Fakirs SHALL use tunneling or carpet flight only if the target is no
 - **WHEN** they try to carpet-fly to that hex for 4 points
 - **THEN** the flight SHALL be rejected
 
-### Requirement: Spade rewards from any source
-Halflings SHALL score 1 point, and post-stronghold Alchemists SHALL gain 2 power, for each spade gained by any means, paid when the spade is gained. The rulebook awards these for each spade received. Snellman scores the gain and forces leftover spades into a transform. Giants still forfeit a single cult-bonus spade.
+### Requirement: Spade rewards for used spades
+Config flag `spadeReward` SHALL be `used` by default, or `gained`. With `used`, Halflings SHALL score 1 point, and post-stronghold Alchemists SHALL gain 2 power, only for a spade actually used to terraform. An unused spade SHALL NOT pay. Sources: BGG FAQ sections 3.2 and 3.3, and https://boardgamegeek.com/thread/893170/article/10686717. Rulebook p.20 and snellman pay on gain; that reading is the `gained` option. Giants still forfeit a single cult-bonus spade.
 
-#### Scenario: Cult-bonus spade counts
-- **GIVEN** Halflings receive 2 spades from a cult bonus and place both
+#### Scenario: Used cult-bonus spade pays Halflings
+- **GIVEN** default `spadeReward` and Halflings receive 2 spades from a cult bonus and use both to terraform
 - **WHEN** the bonus resolves
 - **THEN** Halflings SHALL gain 2 victory points
 
-#### Scenario: Alchemist stronghold power from a cult spade
-- **GIVEN** Alchemists have a stronghold and receive 1 spade from a cult bonus
+#### Scenario: Unused spade does not pay
+- **GIVEN** default `spadeReward` and Halflings receive 1 spade they cannot use
+- **WHEN** the spade is left unused
+- **THEN** Halflings SHALL gain 0 victory points
+
+#### Scenario: Alchemist power only for a used spade
+- **GIVEN** default `spadeReward`, Alchemists with a stronghold, and 1 cult-bonus spade that is used to terraform
 - **WHEN** the bonus resolves
 - **THEN** Alchemists SHALL gain 2 power
 
@@ -66,7 +71,7 @@ Halflings SHALL score 1 point, and post-stronghold Alchemists SHALL gain 2 power
 
 ## Source notes
 
-Halfling and Alchemist spade rewards are paid when the spade is gained. The rulebook faction appendix awards them for each spade received, regardless of source. Snellman `resources.pm` lines 389-392 score that gain. Snellman `acting.pm` lines 607-613 force leftover spades into a transform step.
+Default `spadeReward=used` follows BGG FAQ 3.2 and 3.3 and https://boardgamegeek.com/thread/893170/article/10686717. Rulebook p.20 says the reward is for each spade received. Snellman `resources.pm` lines 389-392 score on gain, and `acting.pm` lines 607-613 force leftover spades into a transform.
 
 ### Requirement: Favor and town timing
 If taking a favor tile founds a town, the key SHALL arrive in time to use that tile's cult steps to enter space 10. Chaos Magicians MAY choose the order of their two favor tiles. Power leech decisions SHALL finish before the active player chooses favor or town tiles.

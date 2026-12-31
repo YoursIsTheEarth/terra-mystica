@@ -46,6 +46,11 @@ Building a temple or sanctuary SHALL grant favor tiles: one for most factions, t
 - **WHEN** favor tiles are awarded
 - **THEN** they SHALL take 2 different available favor-tile types
 
+#### Scenario: Chaos Magicians cannot take the same favor twice
+- **GIVEN** Chaos Magicians already hold the Fire +3 favor tile and build a temple
+- **WHEN** they try to take a second Fire +3 tile
+- **THEN** that choice SHALL be rejected
+
 ### Requirement: Round scoring for builds
 If the current scoring tile names dwellings, trading houses, strongholds, or sanctuaries, the matching build or upgrade SHALL award that tile's points immediately.
 

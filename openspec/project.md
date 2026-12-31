@@ -14,9 +14,11 @@ In scope for the rules engine:
 
 Out of scope unless Luke later expands the project:
 
-- Fire & Ice, Merchants of the Sea, special landscapes, promo town tiles, the shipping-scoring bonus card, and the Fire & Ice temple scoring tile.
+- Fire & Ice, Merchants of the Sea, and special landscapes.
 - Variable turn order, faction auctions, and unofficial 2-player dummy factions.
 - Publisher artwork.
+
+Optional modules, off by default: the temple scoring tile, the shipping bonus card, and the 4 Essen 2013 promo town tiles.
 
 ## Spec conventions
 
@@ -24,6 +26,6 @@ Each capability lives in `openspec/specs/<capability>/spec.md`. Requirements use
 
 Numbers that appear only on faction boards (starting resources, income tracks, upgrade costs, shipping rewards) were cross-checked against the open implementation at terra.snellman.net. Starting victory points default to the current Feuerland rulebook preset. See `docs/sources.md` and `docs/rules-questions.md`.
 
-## Open decisions
+## Decisions
 
-Rules ambiguities that need a product decision are listed in `docs/rules-questions.md`. Until those are decided, the specs record the printed or later-official reading and mark the alternative.
+Owner decisions are recorded in `docs/rules-questions.md`. Defaults: current-rulebook starting points, original tile counts, set-aside scoring-tile redraw, printed 2-player rules, no variable turn order, intro setup as an option, `finalConversion=auto`, and `spadeReward=used`.

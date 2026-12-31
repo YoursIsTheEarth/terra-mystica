@@ -64,7 +64,7 @@ After dwellings are placed, players SHALL take bonus cards in reverse order, sta
 - **AND** each of the 3 unchosen cards SHALL hold 1 coin
 
 ### Requirement: Starting victory point presets
-The engine SHALL store starting victory points in a config table with two presets. The default preset SHALL be `current-rulebook` until the owner chooses otherwise. The `original-2012` preset SHALL start every faction at 20. The `current-rulebook` preset SHALL use: Fakirs 30; Auren, Alchemists, and Giants 25; Darklings, Cultists, and Engineers 15; Nomads, Dwarves, Mermaids, Swarmlings, Halflings, Chaos Magicians, and Witches 20. Round 1 income SHALL still occur after setup.
+The engine SHALL store starting victory points in a config table with two presets. The default preset SHALL be `current-rulebook` (rulebook p.6 and p.20). The `original-2012` preset SHALL start every faction at 20. The `current-rulebook` preset SHALL use: Fakirs 30; Auren, Alchemists, and Giants 25; Darklings, Cultists, and Engineers 15; Nomads, Dwarves, Mermaids, Swarmlings, Halflings, Chaos Magicians, and Witches 20. The fixed intro setup SHALL use 20. Round 1 income SHALL still occur after setup.
 
 #### Scenario: Default current-rulebook start
 - **GIVEN** a game using the default starting-point preset
@@ -75,3 +75,20 @@ The engine SHALL store starting victory points in a config table with two preset
 - **GIVEN** a game using the original-2012 preset
 - **WHEN** setup finishes
 - **THEN** every faction SHALL have 20 victory points
+
+### Requirement: Fixed intro setup option
+The engine SHALL offer the fixed intro setup from rulebook p.4-5 and p.8. Factions SHALL be the recommended set for the player count. Starting dwellings SHALL use the pictured intro spaces. Starting victory points SHALL be 20. The variable main game SHALL remain the default. The pictured dwelling hexes, scoring-tile order, and bonus-card sets are diagrams in the rulebook and are not yet transcribed into coordinates.
+
+#### Scenario: Intro setup uses flat 20
+- **GIVEN** a 4-player game with the intro setup option
+- **WHEN** setup finishes
+- **THEN** the factions SHALL be Witches, Nomads, Halflings, and Mermaids
+- **AND** every faction SHALL start at 20 victory points
+
+### Requirement: Two-player printed rules
+A 2-player game SHALL use the printed rules only. The engine SHALL NOT add dummy cult markers.
+
+#### Scenario: Two players have no dummy markers
+- **GIVEN** a 2-player game
+- **WHEN** cult markers are placed
+- **THEN** only the two player markers SHALL be on each cult track

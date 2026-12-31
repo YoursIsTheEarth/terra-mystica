@@ -14,6 +14,7 @@ Rules in this repository are paraphrased. Nothing here is a verbatim copy of a p
 ## Clarifications and errata
 
 - BoardGameGeek wiki FAQ, including designer and publisher posts: https://boardgamegeek.com/wiki/page/Terra_Mystica_FAQ
+- BoardGameGeek designer note on using a spade before the Halfling or Alchemist reward: https://boardgamegeek.com/thread/893170/article/10686717
 - Mira rules library summary of the same errata and designer notes: https://miralibrary.com/games/terra-mystica
 
 ## Open implementations used only as behavior cross-checks
