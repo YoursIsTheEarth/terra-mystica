@@ -60,7 +60,18 @@ export function buildMap(): Record<string, Hex> {
   return hexes;
 }
 
+const NEIGHBOR_CACHE = new WeakMap<Record<string, Hex>, Map<string, string[]>>();
+
+/** Edge neighbors of a hex. The result is cached per map and must not be mutated. */
 export function neighbors(hexes: Record<string, Hex>, id: string): string[] {
+  let cache = NEIGHBOR_CACHE.get(hexes);
+  if (!cache) NEIGHBOR_CACHE.set(hexes, (cache = new Map()));
+  let found = cache.get(id);
+  if (!found) cache.set(id, (found = computeNeighbors(hexes, id)));
+  return found;
+}
+
+function computeNeighbors(hexes: Record<string, Hex>, id: string): string[] {
   const hex = hexes[id];
   const found: string[] = [];
   for (const other of Object.values(hexes)) {

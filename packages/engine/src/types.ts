@@ -19,7 +19,10 @@ export interface PlayerState {
   faction: FactionId | null;
   workers: number;
   coins: number;
+  /** Priests in hand. */
   priests: number;
+  /** Priests left on cult order spaces for the rest of the game. They still count toward the 7-priest limit. */
+  priestsSent: number;
   vp: number;
   bowls: [number, number, number];
   cults: Record<Cult, number>;
@@ -33,7 +36,10 @@ export interface PlayerState {
   bridges: Array<[string, string]>;
   stronghold: boolean;
   sanctuary: boolean;
+  /** Once-per-round abilities used this round. Cleared at the start of each round. */
   used: Record<string, boolean>;
+  /** Once-per-game abilities already used. Never cleared. */
+  spent: Record<string, boolean>;
   riverTowns: string[];
   freeSpades: number;
 }
@@ -52,7 +58,7 @@ export type Pending =
   | { kind: "leech"; queue: Array<{ seat: number; power: number }>; builder: number; accepted: boolean; favors: number }
   | { kind: "favor"; seat: number; left: number }
   | { kind: "town"; seat: number }
-  | { kind: "cultist"; seat: number }
+  | { kind: "cultist"; seat: number; favors?: number }
   | { kind: "cultBonus"; seat: number; spades: number }
   | null;
 
@@ -83,7 +89,7 @@ export type Command =
   | { type: "chooseFaction"; seat: number; faction: FactionId }
   | { type: "placeDwelling"; seat: number; hex: string }
   | { type: "chooseBonus"; seat: number; card: string }
-  | { type: "build"; seat: number; hex: string }
+  | { type: "build"; seat: number; hex: string; tunnel?: boolean; flight?: boolean }
   | { type: "transform"; seat: number; hex: string; to: Terrain; tunnel?: boolean; flight?: boolean }
   | { type: "upgrade"; seat: number; hex: string; to: Building }
   | { type: "advanceShipping"; seat: number }

@@ -1,5 +1,5 @@
 import { BONUS_CARDS, FACTIONS, FAVOR_TILES, INTRO_FACTIONS, INTRO_HEXES, SCORE_TILES, TOWN_TILES, type FactionId } from "./data.js";
-import { BRIDGE_SLOTS, buildMap, cycleDistance, neighbors, slotKey, type Terrain } from "./map.js";
+import { BRIDGE_SLOTS, buildMap, CYCLE, cycleDistance, neighbors, slotKey, type Terrain } from "./map.js";
 import { createRng, shuffle } from "./rng.js";
 import type { Building, Command, Cult, GameConfig, GameEvent, GameState, PlayerState } from "./types.js";
 
@@ -96,7 +96,7 @@ function emptyPlayer(seat: number): PlayerState {
     seat, faction: null, workers: 0, coins: 0, priests: 0, vp: 0, bowls: [0, 0, 0],
     cults: { fire: 0, water: 0, earth: 0, air: 0 }, shipping: 0, dig: 0, passed: false,
     bonus: null, favors: [], towns: [], keys: 0, bridges: [], stronghold: false, sanctuary: false,
-    used: {}, riverTowns: [], freeSpades: 0,
+    used: {}, spent: {}, priestsSent: 0, riverTowns: [], freeSpades: 0,
   };
 }
 
@@ -194,7 +194,12 @@ function check(state: GameState, cmd: Command) {
     if (state.pending?.kind !== "cultBonus" || state.pending.seat !== cmd.seat) throw new Error("not cult bonus");
     if (!cmd.hex) return;
     const hex = state.hexes[cmd.hex];
+    const player = state.players[cmd.seat];
     if (!hex || hex.building || hex.terrain === "river") throw new Error("cannot transform");
+    // Bonus spades need ordinary reach. Tunneling and carpet flight are not allowed.
+    if (!reachable(state, player, cmd.hex)) throw new Error("unreachable");
+    const cost = transformCost(player, hex.terrain, FACTIONS[player.faction!].home);
+    if (cost < 1 || (player.faction === "giants" && cost > state.pending.spades)) throw new Error("no transform");
     return;
   }
   if (state.pending) throw new Error("resolve pending first");
@@ -203,20 +208,22 @@ function check(state: GameState, cmd: Command) {
     if (cmd.type === "endTurn" && !state.actionDone) throw new Error("action required");
     if (cmd.type === "sacrifice") {
       const player = state.players[cmd.seat];
-      if (cmd.amount < 1 || player.bowls[1] - cmd.amount < 1) throw new Error("cannot sacrifice");
+      if (!Number.isInteger(cmd.amount) || cmd.amount < 1 || player.bowls[1] < cmd.amount * 2) throw new Error("cannot sacrifice");
     }
     if (cmd.type === "convert") checkConvert(state.players[cmd.seat], cmd);
     return;
   }
   actor(state, cmd.seat);
-  if (state.actionDone) throw new Error("end the turn first");
+  // Founding a Mermaid river town is not an action, so it is legal before or after the turn's action.
+  const freeTiming = cmd.type === "special" && cmd.action === "mermaidTown";
+  if (state.actionDone && !freeTiming) throw new Error("end the turn first");
   const player = state.players[cmd.seat];
   if (cmd.type === "pass") {
-    if (state.round < 6 && cmd.card && (!state.bonusRow.includes(cmd.card) || cmd.card === player.bonus)) throw new Error("bad bonus");
+    if (state.round < 6 && (!cmd.card || !state.bonusRow.includes(cmd.card) || cmd.card === player.bonus)) throw new Error("bad bonus");
     return;
   }
   if (cmd.type === "build") {
-    assertBuild(state, player, cmd.hex, false);
+    assertBuild(state, player, cmd.hex, false, cmd.tunnel, cmd.flight);
     return;
   }
   if (cmd.type === "transform") {
@@ -227,7 +234,7 @@ function check(state: GameState, cmd: Command) {
     const cost = transformCost(player, hex.terrain, cmd.to);
     if (cost < 1 && player.faction !== "giants") throw new Error("no transform");
     if (player.faction === "giants" && cmd.to !== "wasteland") throw new Error("giants only wasteland");
-    paySpades(player, Math.max(cost, player.faction === "giants" ? 2 : cost), true);
+    paySpades(player, Math.max(cost, player.faction === "giants" ? 2 : cost), true, cmd.tunnel ? tunnelWorkers(player) : 0);
     return;
   }
   if (cmd.type === "upgrade") {
@@ -265,7 +272,7 @@ function check(state: GameState, cmd: Command) {
   if (cmd.type === "powerAction") {
     if (!state.powerActions[cmd.action]) throw new Error("power action used");
     if (player.bowls[2] < (POWER_COST[cmd.action] ?? 99)) throw new Error("not enough power");
-    if (cmd.action === "priest" && player.priests >= 7) throw new Error("priest supply");
+    if (cmd.action === "priest" && priestSupply(player) < 1) throw new Error("priest supply");
     if (cmd.action === "bridge" && (!cmd.bridge || !legalBridge(state, player, cmd.bridge))) throw new Error("bad bridge");
     return;
   }
@@ -280,11 +287,12 @@ function checkConvert(player: PlayerState, cmd: Extract<Command, { type: "conver
   if (cmd.from === "power" && player.bowls[2] < (cmd.to === "priest" ? 5 : cmd.to === "worker" ? 3 : 1)) throw new Error("no power");
   if (cmd.from === "priest" && (player.priests < 1 || cmd.to === "priest")) throw new Error("no priest");
   if (cmd.from === "worker" && (player.workers < 1 || cmd.to !== "coin")) throw new Error("no worker");
-  if (cmd.to === "priest" && player.priests >= 7) throw new Error("priest supply");
+  if (cmd.to === "priest" && priestSupply(player) < 1) throw new Error("priest supply");
 }
 
 function checkSpecial(state: GameState, player: PlayerState, cmd: Extract<Command, { type: "special" }>) {
   const once = (key: string) => { if (player.used[key]) throw new Error("already used"); };
+  const onceEver = (key: string) => { if (player.spent[key]) throw new Error("already used"); };
   if (cmd.action === "sandstorm") {
     if (player.faction !== "nomads" || !player.stronghold) throw new Error("no sandstorm");
     once("sandstorm");
@@ -315,7 +323,7 @@ function checkSpecial(state: GameState, player: PlayerState, cmd: Extract<Comman
   }
   if (cmd.action === "halflingsDig") {
     if (player.faction !== "halflings" || !player.stronghold) throw new Error("no halfling dig");
-    once("halflings");
+    onceEver("halflings");
     return;
   }
   if (cmd.action === "swarmlingsTrade") {
@@ -327,7 +335,7 @@ function checkSpecial(state: GameState, player: PlayerState, cmd: Extract<Comman
   }
   if (cmd.action === "mermaidShip") {
     if (player.faction !== "mermaids" || !player.stronghold || player.shipping >= 5) throw new Error("no free ship");
-    once("mermaid");
+    onceEver("mermaid");
     return;
   }
   if (cmd.action === "aurenCult") {
@@ -336,8 +344,8 @@ function checkSpecial(state: GameState, player: PlayerState, cmd: Extract<Comman
     return;
   }
   if (cmd.action === "darklingsPriests") {
-    if (player.faction !== "darklings" || !player.stronghold || player.workers < 1) throw new Error("no conversion");
-    once("darklings");
+    if (player.faction !== "darklings" || !player.stronghold || player.workers < 1 || priestSupply(player) < 1) throw new Error("no conversion");
+    onceEver("darklings");
     return;
   }
   if (cmd.action === "bonusSpade") {
@@ -356,7 +364,7 @@ function checkSpecial(state: GameState, player: PlayerState, cmd: Extract<Comman
   if (cmd.action === "mermaidTown") {
     if (player.faction !== "mermaids" || !cmd.river || !cmd.tile) throw new Error("no river town");
     if ((state.townPool[cmd.tile] ?? 0) < 1) throw new Error("town tile gone");
-    if (player.riverTowns.some((river) => neighbors(MAP, river).includes(cmd.river!))) throw new Error("river touches town");
+    if (!mermaidTownGroup(state, player, cmd.river)) throw new Error("no town across that river");
     return;
   }
   throw new Error("unknown special");
@@ -403,18 +411,21 @@ function run(state: GameState, cmd: Command, events: GameEvent[]) {
     const accepted = pending.accepted;
     state.pending = null;
     if (builder.faction === "cultists") {
-      if (accepted) state.pending = { kind: "cultist", seat: builder.seat };
-      else if (offerWasPossible(state, builder.seat)) gainPower(builder, 1);
+      if (accepted) {
+        // The favor tiles and town check wait until the Cultists have chosen their cult step.
+        state.pending = { kind: "cultist", seat: builder.seat, favors };
+        return;
+      }
+      if (offerWasPossible(state, builder.seat)) gainPower(builder, 1);
     }
-    if (!state.pending && favors) state.pending = { kind: "favor", seat: builder.seat, left: favors };
-    if (!state.pending) maybeTown(state, builder.seat);
-    if (!state.pending) markActionDone(state);
+    finishStructure(state, builder.seat, favors);
     return;
   }
   if (cmd.type === "cultist") {
+    const favors = state.pending?.kind === "cultist" ? state.pending.favors ?? 0 : 0;
     if (cmd.cult) advanceCult(state, state.players[cmd.seat], cmd.cult, 1);
     state.pending = null;
-    markActionDone(state);
+    finishStructure(state, cmd.seat, favors);
     return;
   }
   if (cmd.type === "chooseFavor") {
@@ -431,7 +442,8 @@ function run(state: GameState, cmd: Command, events: GameEvent[]) {
   if (cmd.type === "chooseTown") {
     awardTown(state, cmd.seat, cmd.tile);
     state.pending = null;
-    markActionDone(state);
+    maybeTown(state, cmd.seat);
+    if (!state.pending) markActionDone(state);
     return;
   }
   if (cmd.type === "cultSpade") {
@@ -444,12 +456,11 @@ function run(state: GameState, cmd: Command, events: GameEvent[]) {
     }
     const hex = state.hexes[cmd.hex];
     const home = FACTIONS[player.faction!].home;
-    const cost = transformCost(player, hex.terrain, home);
-    if (cost <= pending.spades && cost > 0) {
-      hex.terrain = home;
-      pending.spades -= cost;
-      rewardUsed(state, player, cost);
-    }
+    // A bonus spade moves the hex one step toward home, so it may stop short of home terrain.
+    const steps = Math.min(pending.spades, transformCost(player, hex.terrain, home));
+    hex.terrain = player.faction === "giants" ? home : stepToward(hex.terrain, home, steps);
+    pending.spades -= steps;
+    rewardUsed(state, player, steps);
     if (pending.spades <= 0) finishCultBonus(state);
     return;
   }
@@ -478,18 +489,20 @@ function run(state: GameState, cmd: Command, events: GameEvent[]) {
     }
     player.passed = true;
     state.actionDone = false;
+    // A Chaos Magicians double turn ends with the pass. The extra action must not carry over to the next seat.
+    state.chaosExtra = false;
     if (state.players.every((p) => p.passed)) endRound(state);
     else advanceActive(state);
     return;
   }
   if (cmd.type === "build") {
+    paySkip(player, cmd.tunnel, cmd.flight);
     payBuild(state, player, cmd.hex, false);
     afterStructure(state, cmd.seat, cmd.hex, 0, "dwelling");
     return;
   }
   if (cmd.type === "transform") {
-    if (cmd.tunnel) { player.workers -= player.stronghold && player.faction === "dwarves" ? 1 : 2; player.vp -= 4; }
-    if (cmd.flight) { player.priests--; player.vp -= 4; }
+    paySkip(player, cmd.tunnel, cmd.flight);
     const hex = state.hexes[cmd.hex];
     const cost = player.faction === "giants" ? 2 : transformCost(player, hex.terrain, cmd.to);
     const beforeFree = player.freeSpades;
@@ -508,10 +521,11 @@ function run(state: GameState, cmd: Command, events: GameEvent[]) {
     if (cmd.to === "stronghold") {
       player.stronghold = true;
       if (player.faction === "alchemists") gainPower(player, 12);
-      if (player.faction === "auren") state.pending = { kind: "favor", seat: player.seat, left: 1 };
     }
     if (cmd.to === "sanctuary") player.sanctuary = true;
-    const favors = cmd.to === "temple" || cmd.to === "sanctuary" ? (player.faction === "chaos" ? 2 : 1) : 0;
+    // The Auren stronghold favor tile is queued with the temple and sanctuary tiles so that leech decisions cannot drop it.
+    const favors = cmd.to === "temple" || cmd.to === "sanctuary" ? (player.faction === "chaos" ? 2 : 1)
+      : cmd.to === "stronghold" && player.faction === "auren" ? 1 : 0;
     afterStructure(state, cmd.seat, cmd.hex, favors, cmd.to);
     return;
   }
@@ -533,9 +547,10 @@ function run(state: GameState, cmd: Command, events: GameEvent[]) {
     return;
   }
   if (cmd.type === "sendPriest") {
+    player.priests--;
     if (cmd.steps === 1) advanceCult(state, player, cmd.cult, 1);
     else {
-      player.priests--;
+      player.priestsSent++;
       const index = cmd.steps === 3 ? 0 : state.cultOrders[cmd.cult].findIndex((taken, i) => i > 0 && !taken);
       state.cultOrders[cmd.cult][index] = true;
       advanceCult(state, player, cmd.cult, cmd.steps);
@@ -546,10 +561,10 @@ function run(state: GameState, cmd: Command, events: GameEvent[]) {
   if (cmd.type === "powerAction") {
     spendPower(player, POWER_COST[cmd.action]);
     state.powerActions[cmd.action] = false;
-    if (cmd.action === "priest") player.priests++;
+    if (cmd.action === "priest") gainPriests(player, 1);
     if (cmd.action === "workers") player.workers += 2;
     if (cmd.action === "coins") player.coins += 7;
-    if (cmd.action === "bridge" && cmd.bridge) player.bridges.push(cmd.bridge);
+    if (cmd.action === "bridge" && cmd.bridge) { player.bridges.push(cmd.bridge); maybeTown(state, player.seat); }
     if (cmd.action === "spade1" || cmd.action === "spade2") grantSpades(state, player, cmd.action === "spade1" ? 1 : 2);
     markActionDone(state);
     return;
@@ -569,6 +584,7 @@ function applySpecial(state: GameState, player: PlayerState, cmd: Extract<Comman
   } else if (cmd.action === "engineerBridge") {
     player.workers -= 2;
     player.bridges.push(cmd.bridge!);
+    maybeTown(state, player.seat);
   } else if (cmd.action === "chaosDouble") {
     player.used.chaos = true;
     state.chaosExtra = true;
@@ -579,7 +595,7 @@ function applySpecial(state: GameState, player: PlayerState, cmd: Extract<Comman
     player.used.giants = true;
   } else if (cmd.action === "halflingsDig") {
     grantSpades(state, player, 3);
-    player.used.halflings = true;
+    player.spent.halflings = true;
   } else if (cmd.action === "swarmlingsTrade") {
     state.hexes[cmd.hex!].building = "trading";
     player.used.swarm = true;
@@ -588,15 +604,14 @@ function applySpecial(state: GameState, player: PlayerState, cmd: Extract<Comman
   } else if (cmd.action === "mermaidShip") {
     player.shipping++;
     player.vp += player.shipping;
-    player.used.mermaid = true;
+    player.spent.mermaid = true;
   } else if (cmd.action === "aurenCult") {
     advanceCult(state, player, cmd.cult!, 2);
     player.used.auren = true;
   } else if (cmd.action === "darklingsPriests") {
-    const n = Math.min(3, player.workers, 7 - player.priests);
+    const n = gainPriests(player, Math.min(3, player.workers));
     player.workers -= n;
-    player.priests += n;
-    player.used.darklings = true;
+    player.spent.darklings = true;
   } else if (cmd.action === "bonusSpade") {
     grantSpades(state, player, 1);
     player.used.bon1 = true;
@@ -604,8 +619,11 @@ function applySpecial(state: GameState, player: PlayerState, cmd: Extract<Comman
     advanceCult(state, player, cmd.cult!, 1);
     player.used[cmd.action] = true;
   } else if (cmd.action === "mermaidTown") {
+    const group = mermaidTownGroup(state, player, cmd.river)!;
     player.riverTowns.push(cmd.river!);
-    awardTown(state, player.seat, cmd.tile!);
+    awardTown(state, player.seat, cmd.tile!, group);
+    // Not an action: leave actionDone as it was.
+    return;
   }
   markActionDone(state);
 }
@@ -618,12 +636,16 @@ function offerWasPossible(state: GameState, builder: number) {
   return state.players.some((p) => p.seat !== builder);
 }
 
-function assertBuild(state: GameState, player: PlayerState, hexId: string, free: boolean) {
+function assertBuild(state: GameState, player: PlayerState, hexId: string, free: boolean, tunnel?: boolean, flight?: boolean) {
   const hex = state.hexes[hexId];
   const def = FACTIONS[player.faction!];
   if (!hex || hex.building || hex.terrain !== def.home) throw new Error("cannot build");
-  if (!free && !reachable(state, player, hexId)) throw new Error("unreachable");
-  if (!free && (player.workers < def.dwellingCost[0] || player.coins < def.dwellingCost[1])) throw new Error("cannot afford");
+  if (!free) {
+    if (!canReach(state, player, hexId, tunnel, flight)) throw new Error("unreachable");
+    if (tunnel || flight) assertSkip(state, player, hexId, Boolean(tunnel), Boolean(flight));
+    const reserved = tunnel ? tunnelWorkers(player) : 0;
+    if (player.workers - reserved < def.dwellingCost[0] || player.coins < def.dwellingCost[1]) throw new Error("cannot afford");
+  }
   if (countBuildings(state, player.seat, "dwelling") >= 8) throw new Error("no dwellings");
 }
 
@@ -654,9 +676,12 @@ function afterStructure(state: GameState, seat: number, hex: string, favors: num
     state.pending = { kind: "leech", queue: offers, builder: seat, accepted: false, favors };
     return;
   }
-  if (state.players[seat].faction === "cultists") {
-    // nobody could take power
-  }
+  // No opponent could take power, so Cultists gain nothing.
+  finishStructure(state, seat, favors);
+}
+
+/** Runs once leech decisions and the Cultists' cult step are settled: favor tiles first, then the town check. */
+function finishStructure(state: GameState, seat: number, favors: number) {
   if (favors) {
     state.pending = { kind: "favor", seat, left: favors };
     return;
@@ -733,9 +758,30 @@ function assertSkip(state: GameState, player: PlayerState, hex: string, tunnel: 
   if (reachable(state, player, hex)) throw new Error("skip not needed");
   if (tunnel && player.faction !== "dwarves") throw new Error("no tunnel");
   if (flight && player.faction !== "fakirs") throw new Error("no flight");
-  if (tunnel && player.workers < (player.stronghold ? 1 : 2)) throw new Error("no workers");
-  if (flight && (player.priests < 1 || player.vp < 4)) throw new Error("no flight cost");
-  if (tunnel && player.vp < 4) throw new Error("no points");
+  if (tunnel && flight) throw new Error("one skip only");
+  if (tunnel && player.workers < tunnelWorkers(player)) throw new Error("no workers");
+  if (flight && player.priests < 1) throw new Error("no flight cost");
+}
+
+function tunnelWorkers(player: PlayerState) {
+  return player.stronghold ? 1 : 2;
+}
+
+/** Tunneling costs workers and carpet flight costs a priest. Each awards 4 victory points. */
+function paySkip(player: PlayerState, tunnel?: boolean, flight?: boolean) {
+  if (tunnel) { player.workers -= tunnelWorkers(player); player.vp += 4; }
+  if (flight) { player.priests--; player.vp += 4; }
+}
+
+/** Priests the player can still gain: 7 minus those in hand and those left on cult order spaces. */
+function priestSupply(player: PlayerState) {
+  return Math.max(0, 7 - player.priests - player.priestsSent);
+}
+
+function gainPriests(player: PlayerState, count: number): number {
+  const gained = Math.min(count, priestSupply(player));
+  player.priests += gained;
+  return gained;
 }
 
 function connected(state: GameState, player: PlayerState, from: string, to: string): boolean {
@@ -743,29 +789,39 @@ function connected(state: GameState, player: PlayerState, from: string, to: stri
   if (directNeighbors(state, player, from).includes(to)) return true;
   const ship = player.shipping + (player.bonus === "BON4" ? 1 : 0);
   if (ship <= 0) return false;
-  const seen = new Set<string>([from]);
-  const queue: Array<{ id: string; rivers: number }> = [{ id: from, rivers: 0 }];
-  while (queue.length) {
-    const cur = queue.shift()!;
-    for (const next of neighbors(MAP, cur.id)) {
-      if (seen.has(next)) continue;
-      const river = state.hexes[next].terrain === "river";
-      const rivers = cur.rivers + (river ? 1 : 0);
-      if (river && rivers > ship) continue;
-      if (!river && next === to) return true;
-      seen.add(next);
-      queue.push({ id: next, rivers: river ? rivers : 0 });
+  // Shipping follows one unbroken chain of river hexes, at most `ship` long. It never continues across land.
+  const isRiver = (id: string) => MAP[id].terrain === "river";
+  let frontier = neighbors(MAP, from).filter(isRiver);
+  const seen = new Set<string>(frontier);
+  for (let length = 1; length <= ship && frontier.length; length++) {
+    const next: string[] = [];
+    for (const river of frontier) {
+      const around = neighbors(MAP, river);
+      if (around.includes(to)) return true;
+      for (const id of around) {
+        if (isRiver(id) && !seen.has(id)) { seen.add(id); next.push(id); }
+      }
     }
+    frontier = next;
   }
   return false;
 }
 
+/** Hexes joined to this one by a bridge. A bridge makes its two ends directly adjacent for every player. */
+function bridgeEnds(state: GameState, hex: string): string[] {
+  const ends: string[] = [];
+  for (const owner of state.players) {
+    for (const [a, b] of owner.bridges) {
+      if (a === hex) ends.push(b);
+      if (b === hex) ends.push(a);
+    }
+  }
+  return ends;
+}
+
 function directNeighbors(state: GameState, player: PlayerState, hex: string): string[] {
   const found = neighbors(MAP, hex).filter((id) => state.hexes[id].terrain !== "river");
-  for (const [a, b] of player.bridges) {
-    if (a === hex) found.push(b);
-    if (b === hex) found.push(a);
-  }
+  found.push(...bridgeEnds(state, hex));
   for (const river of player.riverTowns) {
     if (neighbors(MAP, river).includes(hex)) {
       for (const other of neighbors(MAP, river)) if (other !== hex && state.hexes[other]?.owner === player.seat) found.push(other);
@@ -783,7 +839,14 @@ function transformCost(player: PlayerState, from: Terrain, to: Terrain): number 
   return cycleDistance(from, to);
 }
 
-function paySpades(player: PlayerState, cost: number, dry: boolean): number {
+function stepToward(from: Terrain, to: Terrain, steps: number): Terrain {
+  const a = CYCLE.indexOf(from);
+  const b = CYCLE.indexOf(to);
+  const direction = (b - a + 7) % 7 <= 3 ? 1 : -1;
+  return CYCLE[(((a + direction * steps) % 7) + 7) % 7];
+}
+
+function paySpades(player: PlayerState, cost: number, dry: boolean, reservedWorkers = 0): number {
   let left = cost;
   const free = Math.min(player.freeSpades, left);
   left -= free;
@@ -795,7 +858,7 @@ function paySpades(player: PlayerState, cost: number, dry: boolean): number {
     return cost;
   }
   const rate = Math.max(1, 3 - player.dig);
-  if (player.workers < left * rate) throw new Error("not enough workers");
+  if (player.workers - reservedWorkers < left * rate) throw new Error("not enough workers");
   if (!dry) player.workers -= left * rate;
   return cost;
 }
@@ -831,8 +894,7 @@ function nextBuildings(from: Building): Building[] {
 }
 
 function hasOpponentNeighbor(state: GameState, seat: number, hex: string): boolean {
-  return neighbors(MAP, hex).some((id) => state.hexes[id].owner !== null && state.hexes[id].owner !== seat)
-    || state.players.some((other) => other.seat !== seat && other.bridges.some(([a, b]) => (a === hex && state.hexes[b].owner === other.seat) || (b === hex && state.hexes[a].owner === other.seat)));
+  return [...neighbors(MAP, hex), ...bridgeEnds(state, hex)].some((id) => state.hexes[id].owner !== null && state.hexes[id].owner !== seat);
 }
 
 function leechOffers(state: GameState, builder: number, hex: string) {
@@ -844,9 +906,8 @@ function leechOffers(state: GameState, builder: number, hex: string) {
       const cell = state.hexes[id];
       if (cell.owner === seat && cell.building) power += BUILD_POWER[cell.building];
     }
-    for (const other of state.players[seat].bridges) {
-      const far = other[0] === hex ? other[1] : other[1] === hex ? other[0] : null;
-      if (far && state.hexes[far].owner === seat && state.hexes[far].building) power += BUILD_POWER[state.hexes[far].building!];
+    for (const far of bridgeEnds(state, hex)) {
+      if (state.hexes[far].owner === seat && state.hexes[far].building) power += BUILD_POWER[state.hexes[far].building!];
     }
     if (power > 0) offers.push({ seat, power });
   }
@@ -874,23 +935,56 @@ function spendPower(player: PlayerState, amount: number) {
 }
 
 function maybeTown(state: GameState, seat: number) {
+  joinExistingTowns(state, state.players[seat]);
   if (!Object.values(state.townPool).some((n) => n > 0)) return;
-  if (townReady(state, seat)) state.pending = { kind: "town", seat };
+  if (townGroup(state, seat)) state.pending = { kind: "town", seat };
 }
 
-function townReady(state: GameState, seat: number): boolean {
+/** A structure directly adjacent to one of its owner's towns joins that town and cannot found another. */
+function joinExistingTowns(state: GameState, player: PlayerState) {
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const [id, cell] of Object.entries(state.hexes)) {
+      if (cell.owner !== player.seat || !cell.building || cell.town !== null) continue;
+      const town = directNeighbors(state, player, id).map((n) => state.hexes[n]).find((n) => n?.owner === player.seat && n.town !== null);
+      if (town) { cell.town = town.town; changed = true; }
+    }
+  }
+}
+
+function qualifiesAsTown(state: GameState, player: PlayerState, group: string[]): boolean {
+  const power = group.reduce((sum, hex) => sum + BUILD_POWER[state.hexes[hex].building!], 0);
+  const need = player.favors.includes("FAV5") ? 6 : 7;
+  const sanctuary = group.some((hex) => state.hexes[hex].building === "sanctuary");
+  return power >= need && group.length >= (sanctuary ? 3 : 4);
+}
+
+/** The first group of the player's structures, not yet in a town, that meets the town conditions. */
+function townGroup(state: GameState, seat: number): string[] | null {
   const player = state.players[seat];
   const owned = Object.keys(state.hexes).filter((id) => state.hexes[id].owner === seat && state.hexes[id].building && state.hexes[id].town === null);
   const seen = new Set<string>();
   for (const id of owned) {
     if (seen.has(id)) continue;
     const group = floodTown(state, player, id, seen);
-    const power = group.reduce((sum, hex) => sum + BUILD_POWER[state.hexes[hex].building!], 0);
-    const need = player.favors.includes("FAV5") ? 6 : 7;
-    const sanctuary = group.some((hex) => state.hexes[hex].building === "sanctuary");
-    if (power >= need && group.length >= (sanctuary ? 3 : 4)) return true;
+    if (qualifiesAsTown(state, player, group)) return group;
   }
-  return false;
+  return null;
+}
+
+/** The group a Mermaid town would cover if this river hex is ignored, or null if no town can be founded there. */
+function mermaidTownGroup(state: GameState, player: PlayerState, river: string | undefined): string[] | null {
+  if (!river || MAP[river]?.terrain !== "river") return null;
+  const banks = neighbors(MAP, river).filter((id) => state.hexes[id].owner === player.seat && state.hexes[id].building);
+  // The river must not already touch one of the Mermaids' towns, and it must have structures to join.
+  if (banks.length < 2 || banks.some((id) => state.hexes[id].town !== null)) return null;
+  const seen = new Set<string>();
+  const group: string[] = [];
+  for (const id of banks) {
+    if (!seen.has(id)) group.push(...floodTown(state, player, id, seen));
+  }
+  return qualifiesAsTown(state, player, group) ? group : null;
 }
 
 function floodTown(state: GameState, player: PlayerState, start: string, seen: Set<string>): string[] {
@@ -910,19 +1004,18 @@ function floodTown(state: GameState, player: PlayerState, start: string, seen: S
   return group;
 }
 
-function awardTown(state: GameState, seat: number, tile: string) {
+function awardTown(state: GameState, seat: number, tile: string, founding?: string[]) {
   const player = state.players[seat];
+  // Mark the group that met the town conditions, so that it cannot found a second town.
+  const group = founding ?? townGroup(state, seat) ?? [];
   state.townPool[tile]--;
   player.towns.push(tile);
   player.keys += tile === "TW6" ? 2 : 1;
   const townId = player.towns.length;
-  const start = Object.keys(state.hexes).find((id) => state.hexes[id].owner === seat && state.hexes[id].building && state.hexes[id].town === null);
-  if (start) {
-    for (const id of floodTown(state, player, start, new Set())) state.hexes[id].town = townId;
-  }
+  for (const id of group) state.hexes[id].town = townId;
   if (tile === "coins") { player.vp += 5; player.coins += 6; }
   if (tile === "workers") { player.vp += 7; player.workers += 2; }
-  if (tile === "priest") { player.vp += 9; if (player.priests < 7) player.priests++; }
+  if (tile === "priest") { player.vp += 9; gainPriests(player, 1); }
   if (tile === "power") { player.vp += 6; gainPower(player, 8); }
   if (tile === "cults") { player.vp += 8; for (const cult of CULTS) advanceCult(state, player, cult, 1); }
   if (tile === "TW6") { player.vp += 2; for (const cult of CULTS) advanceCult(state, player, cult, 2); }
@@ -941,6 +1034,8 @@ function applyFavor(state: GameState, player: PlayerState, tile: string) {
 
 function advanceCult(state: GameState, player: PlayerState, cult: Cult, steps: number) {
   const before = player.cults[cult];
+  // A marker already on space 10 stays there. It needs no further key and never moves back.
+  if (before >= 10) return;
   let target = Math.min(10, before + steps);
   if (target === 10 && (player.keys < 1 || (state.cult10[cult] !== null && state.cult10[cult] !== player.seat))) target = 9;
   if (target === 10) {
@@ -971,7 +1066,7 @@ function beginRound(state: GameState, round: number) {
     player.freeSpades = 0;
   }
   state.powerActions = { bridge: true, priest: true, workers: true, coins: true, spade1: true, spade2: true };
-  state.cultOrders = { fire: [false, false, false, false], water: [false, false, false, false], earth: [false, false, false, false], air: [false, false, false, false] };
+  // Cult order spaces are not reset: a priest sent to an order stays there for the rest of the game.
 }
 
 function payIncome(state: GameState) {
@@ -986,13 +1081,13 @@ function payIncome(state: GameState) {
     const temples = countBuildings(state, player.seat, "temple");
     let priests = player.faction === "engineers" ? [0, 1, 1, 2][temples] : temples;
     if (player.sanctuary) priests += player.faction === "darklings" || player.faction === "swarmlings" ? 2 : 1;
-    player.priests = Math.min(7, player.priests + priests);
+    gainPriests(player, priests);
     if (player.stronghold) {
       const income = STRONGHOLD_INCOME[player.faction!] ?? {};
       if (income.power) gainPower(player, income.power);
       if (income.coins) player.coins += income.coins;
       if (income.workers) player.workers += income.workers;
-      if (income.priests) player.priests = Math.min(7, player.priests + income.priests);
+      if (income.priests) gainPriests(player, income.priests);
     }
     if (player.faction === "engineers" && temples >= 2) gainPower(player, 5);
     if (player.bonus === "BON1" || player.bonus === "BON9") player.coins += 2;
@@ -1002,7 +1097,7 @@ function payIncome(state: GameState) {
     if (player.bonus === "BON5") { player.workers++; gainPower(player, 3); }
     if (player.bonus === "BON6") player.workers += 2;
     if (player.bonus === "BON7") player.workers++;
-    if (player.bonus === "BON8" && player.priests < 7) player.priests++;
+    if (player.bonus === "BON8") gainPriests(player, 1);
     if (player.favors.includes("FAV7")) { player.workers++; gainPower(player, 1); }
     if (player.favors.includes("FAV8")) gainPower(player, 4);
     if (player.favors.includes("FAV9")) player.coins += 3;
@@ -1060,7 +1155,7 @@ function payCultBonus(state: GameState, index: number) {
   const bonus = cultBonus(tile, player);
   if (bonus.coins) player.coins += bonus.coins;
   if (bonus.workers) player.workers += bonus.workers;
-  if (bonus.priests) player.priests = Math.min(7, player.priests + bonus.priests);
+  if (bonus.priests) gainPriests(player, bonus.priests);
   if (bonus.power) gainPower(player, bonus.power);
   if (bonus.spades) {
     if (state.config.spadeReward === "gained" && !(player.faction === "giants" && bonus.spades === 1)) rewardSpades(player, bonus.spades);
@@ -1156,7 +1251,7 @@ function convert(player: PlayerState, from: "power" | "priest" | "worker", to: "
   if (from === "power") spendPower(player, to === "priest" ? 5 : to === "worker" ? 3 : 1);
   if (from === "priest") player.priests--;
   if (from === "worker") player.workers--;
-  if (to === "priest") player.priests++;
+  if (to === "priest") gainPriests(player, 1);
   if (to === "worker") player.workers++;
   if (to === "coin") player.coins++;
 }

@@ -1,0 +1,342 @@
+import { describe, expect, it } from "vitest";
+import { apply, readyGame, validate } from "../src/index.js";
+import type { FactionId } from "../src/data.js";
+import type { Building, Command, GameState } from "../src/types.js";
+import type { Terrain } from "../src/map.js";
+
+const act = (state: GameState, cmd: Command) => apply(state, cmd).state;
+const ok = (state: GameState, cmd: Command) => validate(state, cmd).ok;
+
+/** A started round-1 game with seat 0 to act. */
+function game(factions: FactionId[] = ["witches", "nomads"]): GameState {
+  const state = readyGame(factions);
+  state.activeSeat = 0;
+  state.pending = null;
+  return state;
+}
+
+function clearBoard(state: GameState) {
+  for (const cell of Object.values(state.hexes)) if (cell.owner !== null) { cell.owner = null; cell.building = null; }
+}
+
+function put(state: GameState, hex: string, seat: number, building: Building, terrain: Terrain) {
+  state.hexes[hex] = { terrain, owner: seat, building, town: null };
+}
+
+function declineLeeches(state: GameState): GameState {
+  let next = state;
+  while (next.pending?.kind === "leech") next = act(next, { type: "leech", seat: next.pending.queue[0].seat, accept: false });
+  return next;
+}
+
+/** Ends seat 0's turn and hands the next turn straight back to seat 0. */
+function nextTurn(state: GameState): GameState {
+  const next = act(state, { type: "endTurn", seat: 0 });
+  next.activeSeat = 0;
+  return next;
+}
+
+describe("reach", () => {
+  it("shipping follows a river chain and does not continue across land", () => {
+    const state = game();
+    clearBoard(state);
+    put(state, "B1", 0, "dwelling", "forest");
+    state.players[0].shipping = 1;
+    // D1 is across r6/r7 from B1. I11 is Forest on the far side of the map.
+    expect(ok(state, { type: "build", seat: 0, hex: "D1" })).toBe(true);
+    expect(ok(state, { type: "build", seat: 0, hex: "I11" })).toBe(false);
+    expect(ok(state, { type: "transform", seat: 0, hex: "I12", to: "forest" })).toBe(false);
+    state.players[0].shipping = 0;
+    expect(ok(state, { type: "build", seat: 0, hex: "D1" })).toBe(false);
+  });
+
+  it("Mermaids with shipping 1 cannot build on distant Lakes", () => {
+    const state = game(["mermaids", "witches"]);
+    const lakes = Object.keys(state.hexes).filter((id) => state.hexes[id].terrain === "lakes" && !state.hexes[id].building);
+    expect(lakes.filter((hex) => ok(state, { type: "build", seat: 0, hex }))).toEqual([]);
+  });
+
+  it("final area scoring does not join clusters across land", () => {
+    const state = game();
+    clearBoard(state);
+    put(state, "B1", 0, "dwelling", "forest");
+    put(state, "I11", 0, "dwelling", "forest");
+    put(state, "A13", 1, "dwelling", "desert");
+    put(state, "A12", 1, "dwelling", "desert");
+    state.players[0].shipping = 1;
+    state.round = 6;
+    state.players[0].passed = true;
+    // No cult points, so the only scoring besides leftover coins is the area bonus.
+    for (const player of state.players) player.cults = { fire: 0, water: 0, earth: 0, air: 0 };
+    const before = state.players.map((p) => p.vp);
+    const over = act({ ...state, activeSeat: 1 }, { type: "pass", seat: 1 });
+    expect(over.phase).toBe("over");
+    // Seat 1 has two adjacent dwellings and seat 0 has two separate ones, so seat 1 takes first place.
+    const area = over.players.map((p, seat) => p.vp - before[seat] - Math.floor(p.coins / 3));
+    expect(area).toEqual([12, 18]);
+  });
+
+  it("tunneling awards 4 points and its workers are checked with the spade cost", () => {
+    const state = game(["dwarves", "witches"]);
+    clearBoard(state);
+    put(state, "A2", 0, "dwelling", "mountains");
+    // A4 is two hexes from A2, with A3 between them. Lakes to Mountains costs 2 spades.
+    state.players[0].workers = 8;
+    const next = act(state, { type: "transform", seat: 0, hex: "A4", to: "mountains", tunnel: true });
+    expect(next.players[0].vp).toBe(state.players[0].vp + 4);
+    expect(next.players[0].workers).toBe(0);
+    state.players[0].workers = 7;
+    expect(ok(state, { type: "transform", seat: 0, hex: "A4", to: "mountains", tunnel: true })).toBe(false);
+  });
+
+  it("a dwelling can be built by tunneling or carpet flight", () => {
+    const dwarves = game(["dwarves", "witches"]);
+    clearBoard(dwarves);
+    put(dwarves, "A2", 0, "dwelling", "mountains");
+    dwarves.hexes.A4.terrain = "mountains";
+    expect(ok(dwarves, { type: "build", seat: 0, hex: "A4" })).toBe(false);
+    const built = act(dwarves, { type: "build", seat: 0, hex: "A4", tunnel: true });
+    expect(built.hexes.A4.building).toBe("dwelling");
+    expect(built.players[0].vp).toBe(dwarves.players[0].vp + 4);
+    expect(built.players[0].workers).toBe(dwarves.players[0].workers - 3);
+
+    const fakirs = game(["fakirs", "witches"]);
+    clearBoard(fakirs);
+    put(fakirs, "A2", 0, "dwelling", "desert");
+    fakirs.hexes.A4.terrain = "desert";
+    fakirs.players[0].priests = 1;
+    const flown = act(fakirs, { type: "build", seat: 0, hex: "A4", flight: true });
+    expect(flown.players[0].vp).toBe(fakirs.players[0].vp + 4);
+    expect(flown.players[0].priests).toBe(0);
+  });
+});
+
+describe("towns", () => {
+  function fourTradingHouses(): GameState {
+    const state = game();
+    clearBoard(state);
+    put(state, "A13", 0, "dwelling", "forest");
+    for (const hex of ["E5", "E6", "E7"]) put(state, hex, 0, "trading", "forest");
+    put(state, "E8", 0, "dwelling", "forest");
+    state.players[0].workers = 30;
+    state.players[0].coins = 60;
+    let next = act(state, { type: "upgrade", seat: 0, hex: "E8", to: "trading" });
+    expect(next.pending?.kind).toBe("town");
+    next = act(next, { type: "chooseTown", seat: 0, tile: "coins" });
+    return next;
+  }
+
+  it("marks the group that qualified, not an unrelated structure", () => {
+    const state = fourTradingHouses();
+    for (const hex of ["E5", "E6", "E7", "E8"]) expect(state.hexes[hex].town).toBe(1);
+    expect(state.hexes.A13.town).toBeNull();
+  });
+
+  it("does not found a second town from the same group", () => {
+    let state = nextTurn(fourTradingHouses());
+    state = act(state, { type: "upgrade", seat: 0, hex: "E5", to: "temple" });
+    state = act(state, { type: "chooseFavor", seat: 0, tile: "FAV9" });
+    expect(state.pending).toBeNull();
+    expect(state.players[0].towns).toEqual(["coins"]);
+  });
+
+  it("a structure built next to a town joins it", () => {
+    let state = nextTurn(fourTradingHouses());
+    state.hexes.D5.terrain = "forest";
+    state = declineLeeches(act(state, { type: "build", seat: 0, hex: "D5" }));
+    expect(state.hexes.D5.town).toBe(1);
+    expect(state.pending).toBeNull();
+  });
+
+  it("a bridge that completes a town founds it", () => {
+    const state = game();
+    clearBoard(state);
+    put(state, "A1", 0, "trading", "forest");
+    put(state, "A2", 0, "trading", "forest");
+    put(state, "B1", 0, "dwelling", "forest");
+    put(state, "D1", 0, "trading", "forest");
+    state.players[0].bowls = [0, 0, 12];
+    const next = act(state, { type: "powerAction", seat: 0, action: "bridge", bridge: ["B1", "D1"] });
+    expect(next.pending?.kind).toBe("town");
+  });
+
+  describe("Mermaid river town", () => {
+    function banks(): GameState {
+      const state = game(["mermaids", "witches"]);
+      clearBoard(state);
+      put(state, "E3", 0, "dwelling", "lakes");
+      for (const hex of ["E4", "E5", "G1"]) put(state, hex, 0, "trading", "lakes");
+      return state;
+    }
+    const found = (river: string): Command => ({ type: "special", seat: 0, action: "mermaidTown", river, tile: "priest" });
+
+    it("needs structures that meet the town conditions across the river", () => {
+      expect(ok(game(["mermaids", "witches"]), found("r20"))).toBe(false);
+      const short = banks();
+      short.hexes.G1.building = "dwelling";
+      expect(ok(short, found("r20"))).toBe(false);
+    });
+
+    it("rejects a land hex and a river with structures on one bank only", () => {
+      expect(ok(banks(), found("E2"))).toBe(false);
+      expect(ok(banks(), found("r14"))).toBe(false);
+    });
+
+    it("founds one town, is not an action, and cannot reuse the river", () => {
+      const state = act(banks(), found("r20"));
+      expect(state.players[0].towns).toEqual(["priest"]);
+      expect(state.players[0].keys).toBe(1);
+      for (const hex of ["E3", "E4", "E5", "G1"]) expect(state.hexes[hex].town).toBe(1);
+      expect(state.actionDone).toBe(false);
+      expect(ok(state, found("r20"))).toBe(false);
+    });
+  });
+});
+
+describe("priests and power", () => {
+  it("a one-step cult advance costs the priest", () => {
+    const state = game();
+    state.players[0].priests = 1;
+    const next = nextTurn(act(state, { type: "sendPriest", seat: 0, cult: "water", steps: 1 }));
+    expect(next.players[0].priests).toBe(0);
+    expect(ok(next, { type: "sendPriest", seat: 0, cult: "water", steps: 1 })).toBe(false);
+  });
+
+  it("cult order spaces stay filled in later rounds", () => {
+    let state = game();
+    state.players[0].priests = 1;
+    state = nextTurn(act(state, { type: "sendPriest", seat: 0, cult: "fire", steps: 3 }));
+    state = act(state, { type: "pass", seat: 0, card: state.bonusRow[0] });
+    state = act(state, { type: "pass", seat: 1, card: state.bonusRow[0] });
+    expect(state.round).toBe(2);
+    expect(state.cultOrders.fire[0]).toBe(true);
+    state.players[state.activeSeat].priests = 1;
+    expect(ok(state, { type: "sendPriest", seat: state.activeSeat, cult: "fire", steps: 3 })).toBe(false);
+  });
+
+  it("priests on cult orders count toward the limit of 7", () => {
+    const state = game();
+    state.players[0].priests = 3;
+    state.players[0].priestsSent = 4;
+    state.players[0].bowls = [0, 0, 12];
+    expect(ok(state, { type: "powerAction", seat: 0, action: "priest" })).toBe(false);
+    expect(ok(state, { type: "convert", seat: 0, from: "power", to: "priest" })).toBe(false);
+    state.players[0].priestsSent = 3;
+    expect(act(state, { type: "powerAction", seat: 0, action: "priest" }).players[0].priests).toBe(4);
+  });
+
+  it("sacrifice needs two bowl II tokens for each token moved", () => {
+    const state = game();
+    state.players[0].bowls = [0, 3, 0];
+    expect(ok(state, { type: "sacrifice", seat: 0, amount: 2 })).toBe(false);
+    expect(act(state, { type: "sacrifice", seat: 0, amount: 1 }).players[0].bowls).toEqual([0, 1, 1]);
+  });
+});
+
+describe("abilities", () => {
+  it("a marker on cult space 10 stays there and spends no further key", () => {
+    const state = game();
+    state.players[0].cults.fire = 10;
+    state.cult10.fire = 0;
+    state.players[0].favors = ["FAV6"];
+    state.players[0].keys = 0;
+    expect(act(state, { type: "special", seat: 0, action: "favorCult", cult: "fire" }).players[0].cults.fire).toBe(10);
+    state.players[0].keys = 1;
+    expect(act(state, { type: "special", seat: 0, action: "favorCult", cult: "fire" }).players[0].keys).toBe(1);
+  });
+
+  it("Cultists still take their favor tile after choosing a cult step", () => {
+    let state = game(["cultists", "witches"]);
+    clearBoard(state);
+    put(state, "E5", 0, "trading", "plains");
+    put(state, "E6", 1, "dwelling", "forest");
+    state.players[0].workers = 9;
+    state.players[0].coins = 20;
+    state = act(state, { type: "upgrade", seat: 0, hex: "E5", to: "temple" });
+    state = act(state, { type: "leech", seat: 1, accept: true });
+    expect(state.pending?.kind).toBe("cultist");
+    state = act(state, { type: "cultist", seat: 0, cult: "fire" });
+    expect(state.pending).toEqual({ kind: "favor", seat: 0, left: 1 });
+    state = act(state, { type: "chooseFavor", seat: 0, tile: "FAV9" });
+    expect(state.players[0].favors).toEqual(["FAV9"]);
+    expect(state.actionDone).toBe(true);
+  });
+
+  it("Auren take their stronghold favor tile after leech decisions", () => {
+    let state = game(["auren", "nomads"]);
+    clearBoard(state);
+    put(state, "E5", 0, "trading", "forest");
+    put(state, "E6", 1, "dwelling", "desert");
+    state.players[0].workers = 9;
+    state.players[0].coins = 20;
+    state = act(state, { type: "upgrade", seat: 0, hex: "E5", to: "stronghold" });
+    expect(state.pending?.kind).toBe("leech");
+    state = act(state, { type: "leech", seat: 1, accept: false });
+    expect(state.pending).toEqual({ kind: "favor", seat: 0, left: 1 });
+  });
+
+  it("a Chaos Magicians double turn that passes does not give the next player an extra action", () => {
+    let state = game(["chaos", "witches"]);
+    state.players[0].stronghold = true;
+    state = act(state, { type: "special", seat: 0, action: "chaosDouble" });
+    state = act(state, { type: "pass", seat: 0, card: state.bonusRow[0] });
+    expect(state.chaosExtra).toBe(false);
+    expect(state.activeSeat).toBe(1);
+  });
+
+  it.each([
+    ["mermaids", "mermaidShip"],
+    ["darklings", "darklingsPriests"],
+    ["halflings", "halflingsDig"],
+  ] as Array<[FactionId, string]>)("%s stronghold ability %s works once per game", (faction, action) => {
+    let state = game([faction, "witches"]);
+    state.players[0].stronghold = true;
+    state.players[0].workers = 9;
+    state = nextTurn(act(state, { type: "special", seat: 0, action }));
+    // A new round clears the once-per-round markers.
+    state.players[0].used = {};
+    expect(ok(state, { type: "special", seat: 0, action })).toBe(false);
+  });
+});
+
+describe("bridges, bonus spades, and passing", () => {
+  it("the builder's own bridge gives the opponent a leech offer and the builder the cheap trading house", () => {
+    const state = game();
+    clearBoard(state);
+    put(state, "B1", 0, "dwelling", "forest");
+    put(state, "D1", 1, "trading", "desert");
+    state.players[0].bridges = [["B1", "D1"]];
+    state.players[0].workers = 9;
+    state.players[0].coins = 20;
+    const next = act(state, { type: "upgrade", seat: 0, hex: "B1", to: "trading" });
+    expect(next.players[0].coins).toBe(17);
+    expect(next.pending).toMatchObject({ kind: "leech", queue: [{ seat: 1, power: 2 }] });
+  });
+
+  it("cult-bonus spades need ordinary reach", () => {
+    const state = game();
+    clearBoard(state);
+    put(state, "A3", 0, "dwelling", "forest");
+    state.pending = { kind: "cultBonus", seat: 0, spades: 1 };
+    // A2 is Mountains next to A3. H8 is Mountains on the far side of the map.
+    expect(ok(state, { type: "cultSpade", seat: 0, hex: "H8" })).toBe(false);
+    expect(act(state, { type: "cultSpade", seat: 0, hex: "A2" }).hexes.A2.terrain).toBe("forest");
+  });
+
+  it("a bonus spade cannot use tunneling", () => {
+    const state = game(["dwarves", "witches"]);
+    clearBoard(state);
+    put(state, "A2", 0, "dwelling", "mountains");
+    state.pending = { kind: "cultBonus", seat: 0, spades: 1 };
+    expect(ok(state, { type: "cultSpade", seat: 0, hex: "A4" })).toBe(false);
+  });
+
+  it("passing in rounds 1 to 5 must take a bonus card", () => {
+    const state = game();
+    expect(ok(state, { type: "pass", seat: 0 })).toBe(false);
+    expect(ok(state, { type: "pass", seat: 0, card: state.players[0].bonus! })).toBe(false);
+    expect(ok(state, { type: "pass", seat: 0, card: state.bonusRow[0] })).toBe(true);
+    state.round = 6;
+    expect(ok(state, { type: "pass", seat: 0 })).toBe(true);
+  });
+});

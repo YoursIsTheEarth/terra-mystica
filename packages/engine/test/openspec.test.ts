@@ -17,6 +17,17 @@ function act(state: GameState, cmd: Parameters<typeof apply>[1]) {
   return apply(state, cmd).state;
 }
 
+/** An empty land hex that shares an edge with one of the seat's structures. */
+function emptyNeighbor(state: GameState, seat: number): string {
+  const map = buildMap();
+  for (const [id, cell] of Object.entries(state.hexes)) {
+    if (cell.owner !== seat) continue;
+    const found = neighbors(map, id).find((n) => state.hexes[n].terrain !== "river" && !state.hexes[n].building);
+    if (found) return found;
+  }
+  throw new Error("no empty neighbor");
+}
+
 describe("setup", () => {
   it("Four-player bonus row", () => {
     expect(createGame(defaultConfig(4, 7)).bonusRow).toHaveLength(7);
@@ -465,8 +476,7 @@ describe("remaining scenarios", () => {
     const state = readyGame(["alchemists", "witches"]);
     state.players[0].stronghold = true;
     state.pending = { kind: "cultBonus", seat: 0, spades: 1 };
-    const hex = Object.keys(state.hexes).find((id) => state.hexes[id].terrain === "swamp" && !state.hexes[id].building)
-      ?? Object.keys(state.hexes).find((id) => state.hexes[id].terrain === "plains" && !state.hexes[id].building)!;
+    const hex = emptyNeighbor(state, 0);
     state.hexes[hex].terrain = "plains";
     const before = [...state.players[0].bowls];
     const next = act(state, { type: "cultSpade", seat: 0, hex });
@@ -658,7 +668,14 @@ describe("remaining scenarios", () => {
     const state = readyGame(["mermaids", "witches"]);
     state.activeSeat = 0;
     state.pending = null;
-    expect(validate(state, { type: "special", seat: 0, action: "mermaidTown", river: "r6", tile: "coins" }).ok).toBe(true);
+    for (const cell of Object.values(state.hexes)) if (cell.owner !== null) { cell.owner = null; cell.building = null; }
+    // E3-E4-E5 sit on one bank of r20 and G1 on the other. Only together do they reach 4 structures and power 7.
+    state.hexes.E3 = { terrain: "lakes", owner: 0, building: "dwelling", town: null };
+    for (const id of ["E4", "E5", "G1"]) state.hexes[id] = { terrain: "lakes", owner: 0, building: "trading", town: null };
+    const next = act(state, { type: "special", seat: 0, action: "mermaidTown", river: "r20", tile: "coins" });
+    expect(next.players[0].towns).toEqual(["coins"]);
+    expect(next.players[0].riverTowns).toEqual(["r20"]);
+    for (const id of ["E3", "E4", "E5", "G1"]) expect(next.hexes[id].town).toBe(1);
   });
   it("Key unlocks space 10", () => {
     const state = readyGame(["witches", "nomads"]);
@@ -786,11 +803,15 @@ describe("remaining scenarios", () => {
   it("Spade bonus cannot buy more spades", () => {
     const state = readyGame(["witches", "nomads"]);
     state.pending = { kind: "cultBonus", seat: 0, spades: 1 };
-    const hex = Object.keys(state.hexes).find((id) => state.hexes[id].terrain === "plains" && !state.hexes[id].building)!;
+    const hex = emptyNeighbor(state, 0);
+    state.hexes[hex].terrain = "plains";
     const workers = state.players[0].workers;
     const next = act(state, { type: "cultSpade", seat: 0, hex });
-    expect(next.players[0].workers).toBe(workers);
-    expect(next.hexes[hex].terrain).toBe("plains");
+    // Plains is 3 spades from Forest. The single bonus spade moves it one step and buys nothing more.
+    // The next round's income has been paid by now, so workers can only have gone up.
+    expect(next.players[0].workers).toBeGreaterThanOrEqual(workers);
+    expect(next.hexes[hex].terrain).toBe("swamp");
+    expect(next.hexes[hex].building).toBeNull();
   });
   it("Start positions applied", () => {
     const state = readyGame(["witches", "nomads"]);
@@ -821,7 +842,9 @@ describe("remaining scenarios", () => {
     state.players[0].priests = 1;
     const next = act(state, { type: "sendPriest", seat: 0, cult: "water", steps: 1 });
     expect(next.players[0].cults.water).toBe(1);
-    expect(next.players[0].priests).toBe(1);
+    // The priest leaves the hand and returns to the supply, so it is not left on the cult board.
+    expect(next.players[0].priests).toBe(0);
+    expect(next.players[0].priestsSent).toBe(0);
   });
   it("Blocked from space 10", () => {
     const state = readyGame(["witches", "nomads"]);

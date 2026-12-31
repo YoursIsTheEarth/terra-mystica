@@ -19,6 +19,12 @@ describe("fuzz", () => {
         const result = apply(state, cmd);
         state = result.state;
         events.push(...result.events);
+        for (const player of state.players) {
+          const amounts = [player.workers, player.coins, player.priests, player.vp, ...player.bowls];
+          if (amounts.some((n) => n < 0) || player.priests + player.priestsSent > 7 || player.bowls[0] + player.bowls[1] + player.bowls[2] > 12) {
+            throw new Error(`invalid player state at seed ${seed} step ${steps} after ${JSON.stringify(cmd)}: ${JSON.stringify(player)}`);
+          }
+        }
         steps++;
       }
       stats.games++;

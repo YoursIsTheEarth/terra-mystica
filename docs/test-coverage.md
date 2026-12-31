@@ -140,6 +140,20 @@ These tests exist, but they check a narrower condition than the full scenario:
 - The map scenario "Two steps cost 2" uses a Lakes hex in the spec, but Lakes and Forest are neighbors on the cycle. The test records that Lakes costs 1 and checks a real two-step change.
 - Intro dwelling hexes are not tested because `INTRO_HEXES` is still `TODO`.
 
+## Regression tests
+
+`packages/engine/test/regressions.test.ts` holds one or more tests for each engine bug found in review. Each test builds the board it needs and fails against the engine as it was before the fix.
+
+- Reach: shipping follows a single river chain; final area scoring uses the same rule; tunneling and carpet flight award 4 points and can be used to build.
+- Towns: the qualifying group is the one marked; a group founds one town; a neighboring structure joins the town; a bridge can complete a town; a Mermaid river town needs a river hex and a qualifying group.
+- Priests and power: a one-step cult advance costs the priest; order spaces stay filled; priests on orders count toward the limit of 7; a sacrifice needs two bowl II tokens per token moved.
+- Abilities: a marker on cult space 10 stays there; Cultists and Auren keep their favor tile through leech decisions; a Chaos Magicians pass ends the double turn; the Mermaids, Darklings, and Halflings stronghold abilities work once per game.
+- Bridges, bonus spades, and passing: a bridge is direct adjacency for both players; cult-bonus spades need ordinary reach; a pass in rounds 1 to 5 takes a bonus card.
+
+Four older tests asserted the wrong behavior and were corrected: "One-step return", "Mermaid town across a river", "Alchemist power only for a used spade", and "Spade bonus cannot buy more spades".
+
 ## Fuzz
+
+After every command the fuzz run also checks that no resource, score, or power bowl is negative, that no player has more than 7 priests, and that no player has more than 12 power tokens.
 
 `fuzz > finishes 200 seeded games across 2-5 players and replay matches` runs seeds 1 through 200. Player count is `2 + (seed % 4)`, so each table size gets 50 games. Each finished game is replayed from its command events.
