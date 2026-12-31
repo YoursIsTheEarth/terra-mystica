@@ -38,8 +38,6 @@ export interface PlayerState {
   sanctuary: boolean;
   /** Once-per-round abilities used this round. Cleared at the start of each round. */
   used: Record<string, boolean>;
-  /** Once-per-game abilities already used. Never cleared. */
-  spent: Record<string, boolean>;
   riverTowns: string[];
   freeSpades: number;
 }
@@ -84,6 +82,10 @@ export interface GameState {
   actionDone: boolean;
   /** The first hex transformed in the current action. A dwelling may still be built there before the turn ends. */
   digHex: string | null;
+  /** Every hex transformed in the current action, in order. */
+  dugHexes: string[];
+  /** True while the Halflings' stronghold spades are in use: their one dwelling may go on any hex dug this action. */
+  digAny: boolean;
   chaosExtra: boolean;
   cult10: Record<Cult, number | null>;
 }
@@ -94,12 +96,12 @@ export type Command =
   | { type: "chooseBonus"; seat: number; card: string }
   | { type: "build"; seat: number; hex: string; tunnel?: boolean; flight?: boolean }
   | { type: "transform"; seat: number; hex: string; to: Terrain; tunnel?: boolean; flight?: boolean }
-  | { type: "upgrade"; seat: number; hex: string; to: Building }
+  | { type: "upgrade"; seat: number; hex: string; to: Building; priests?: number }
   | { type: "advanceShipping"; seat: number }
   | { type: "improveDig"; seat: number }
   | { type: "sendPriest"; seat: number; cult: Cult; steps: 1 | 2 | 3 }
   | { type: "powerAction"; seat: number; action: string; hex?: string; bridge?: [string, string] }
-  | { type: "special"; seat: number; action: string; hex?: string; cult?: Cult; bridge?: [string, string]; river?: string; tile?: string; count?: number }
+  | { type: "special"; seat: number; action: string; hex?: string; cult?: Cult; bridge?: [string, string]; river?: string; tile?: string }
   | { type: "pass"; seat: number; card?: string }
   | { type: "leech"; seat: number; accept: boolean }
   | { type: "chooseFavor"; seat: number; tile: string }

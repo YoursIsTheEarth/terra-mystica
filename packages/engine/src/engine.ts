@@ -1,4 +1,4 @@
-import { BONUS_CARDS, FACTIONS, FAVOR_TILES, INTRO_FACTIONS, INTRO_HEXES, SCORE_TILES, TOWN_TILES, type FactionId } from "./data.js";
+import { BONUS_CARDS, FACTIONS, FAVOR_TILES, INTRO_FACTIONS, INTRO_SCORE_TILES, INTRO_SETUP, SCORE_TILES, TOWN_TILES, type FactionId } from "./data.js";
 import { BRIDGE_SLOTS, buildMap, CYCLE, cycleDistance, neighbors, slotKey, type Terrain } from "./map.js";
 import { createRng, shuffle } from "./rng.js";
 import type { Building, Command, Cult, GameConfig, GameEvent, GameState, PlayerState } from "./types.js";
@@ -36,8 +36,6 @@ export function defaultConfig(playerCount = 2, seed = 1): GameConfig {
 
 export function createGame(config: GameConfig): GameState {
   if (config.playerCount < 2 || config.playerCount > 5) throw new Error("player count");
-  // The intro dwelling hexes, scoring-tile order, and bonus-card sets are not transcribed yet.
-  if (config.setupMode === "intro" && !INTRO_HEXES) throw new Error("intro setup data is not available");
   const rng = createRng(config.seed);
   const hexes: GameState["hexes"] = {};
   for (const hex of Object.values(MAP)) hexes[hex.id] = { terrain: hex.terrain, owner: null, building: null, town: null };
@@ -62,15 +60,24 @@ export function createGame(config: GameConfig): GameState {
     cultOrders: { fire: [false, false, false, false], water: [false, false, false, false], earth: [false, false, false, false], air: [false, false, false, false] },
     pending: { kind: "faction", seat: 0 },
     dwellingsPlaced: Array(config.playerCount).fill(0),
-    setupPass: 0, actionDone: false, digHex: null, chaosExtra: false,
+    setupPass: 0, actionDone: false, digHex: null, dugHexes: [], digAny: false, chaosExtra: false,
     cult10: { fire: null, water: null, earth: null, air: null },
   };
   if (config.setupMode === "intro") {
-    INTRO_FACTIONS[config.playerCount].forEach((faction, seat) => assignFaction(state, seat, faction, true));
-    if (INTRO_HEXES) {
-      // TODO: place pictured intro dwellings once hexes are sourced.
-    }
-    state.pending = { kind: "dwelling", seat: 0, remaining: 1 };
+    // The introductory game fixes the factions, starting dwellings, scoring tiles, and bonus cards.
+    // Play starts with the first bonus-card choice, last seat first.
+    const intro = INTRO_SETUP[config.playerCount];
+    INTRO_FACTIONS[config.playerCount].forEach((faction, seat) => {
+      assignFaction(state, seat, faction, true);
+      for (const hex of intro.dwellings[faction] ?? []) {
+        place(state, seat, hex, "dwelling");
+        state.dwellingsPlaced[seat]++;
+      }
+    });
+    state.scoreTiles = [...INTRO_SCORE_TILES];
+    state.bonusRow = [...intro.bonus];
+    state.bonusCoins = Object.fromEntries(intro.bonus.map((card) => [card, 0]));
+    state.pending = { kind: "bonus", seat: config.playerCount - 1 };
   }
   return state;
 }
@@ -98,7 +105,7 @@ function emptyPlayer(seat: number): PlayerState {
     seat, faction: null, workers: 0, coins: 0, priests: 0, vp: 0, bowls: [0, 0, 0],
     cults: { fire: 0, water: 0, earth: 0, air: 0 }, shipping: 0, dig: 0, passed: false,
     bonus: null, favors: [], towns: [], keys: 0, bridges: [], stronghold: false, sanctuary: false,
-    used: {}, spent: {}, priestsSent: 0, riverTowns: [], freeSpades: 0,
+    used: {}, priestsSent: 0, riverTowns: [], freeSpades: 0,
   };
 }
 
@@ -219,17 +226,17 @@ function check(state: GameState, cmd: Command) {
   }
   actor(state, cmd.seat);
   const player = state.players[cmd.seat];
-  // A Mermaid river town and the Darklings' priest ordination are not actions, so they are legal before or after the turn's action.
-  const freeTiming = cmd.type === "special" && (cmd.action === "mermaidTown" || cmd.action === "darklingsPriests");
+  // Founding a Mermaid river town is not an action, so it is legal before or after the turn's action.
+  const freeTiming = cmd.type === "special" && cmd.action === "mermaidTown";
   // Transform and build are one action: spades still in hand may be used, and a dwelling may go on the first hex dug.
-  const digging = (cmd.type === "transform" && player.freeSpades > 0) || (cmd.type === "build" && cmd.hex === state.digHex);
+  const digging = (cmd.type === "transform" && player.freeSpades > 0) || (cmd.type === "build" && canBuildDug(state, cmd.hex));
   if (state.actionDone && !freeTiming && !digging) throw new Error("end the turn first");
   if (cmd.type === "pass") {
     if (state.round < 6 && (!cmd.card || !state.bonusRow.includes(cmd.card) || cmd.card === player.bonus)) throw new Error("bad bonus");
     return;
   }
   if (cmd.type === "build") {
-    assertBuild(state, player, cmd.hex, false, cmd.tunnel, cmd.flight, state.actionDone && cmd.hex === state.digHex);
+    assertBuild(state, player, cmd.hex, false, cmd.tunnel, cmd.flight, state.actionDone && canBuildDug(state, cmd.hex));
     return;
   }
   if (cmd.type === "transform") {
@@ -240,7 +247,7 @@ function check(state: GameState, cmd: Command) {
     const cost = transformCost(player, hex.terrain, cmd.to);
     if (cost < 1) throw new Error("no transform");
     // Spades left over after the first hex may change another hex, but no further spades may be bought for it.
-    if (state.actionDone && state.digHex !== null && (cmd.hex === state.digHex || cost > player.freeSpades)) throw new Error("leftover spades only");
+    if (state.actionDone && state.digHex !== null && (state.dugHexes.includes(cmd.hex) || cost > player.freeSpades)) throw new Error("leftover spades only");
     if (player.faction === "giants" && cmd.to !== "wasteland") throw new Error("giants only wasteland");
     paySpades(player, Math.max(cost, player.faction === "giants" ? 2 : cost), true, cmd.tunnel ? tunnelWorkers(player) : 0);
     return;
@@ -255,6 +262,12 @@ function check(state: GameState, cmd: Command) {
     if (player.workers < workers || player.coins < coins) throw new Error("cannot afford");
     if (cmd.to === "trading" && countBuildings(state, cmd.seat, "trading") >= 4) throw new Error("no trading houses");
     if (cmd.to === "temple" && countBuildings(state, cmd.seat, "temple") >= 3) throw new Error("no temples");
+    if (cmd.priests !== undefined) {
+      // The Darklings ordain up to 3 workers as priests at the moment the stronghold is built, and never again.
+      if (player.faction !== "darklings" || cmd.to !== "stronghold") throw new Error("no ordination");
+      if (!Number.isInteger(cmd.priests) || cmd.priests < 0 || cmd.priests > 3) throw new Error("ordain 0 to 3 workers");
+      if (player.workers - workers < cmd.priests || priestSupply(player) < cmd.priests) throw new Error("cannot ordain");
+    }
     return;
   }
   if (cmd.type === "advanceShipping") {
@@ -300,7 +313,6 @@ function checkConvert(player: PlayerState, cmd: Extract<Command, { type: "conver
 
 function checkSpecial(state: GameState, player: PlayerState, cmd: Extract<Command, { type: "special" }>) {
   const once = (key: string) => { if (player.used[key]) throw new Error("already used"); };
-  const onceEver = (key: string) => { if (player.spent[key]) throw new Error("already used"); };
   if (cmd.action === "sandstorm") {
     if (player.faction !== "nomads" || !player.stronghold) throw new Error("no sandstorm");
     once("sandstorm");
@@ -340,14 +352,6 @@ function checkSpecial(state: GameState, player: PlayerState, cmd: Extract<Comman
   if (cmd.action === "aurenCult") {
     if (player.faction !== "auren" || !player.stronghold || !cmd.cult) throw new Error("no auren cult");
     once("auren");
-    return;
-  }
-  if (cmd.action === "darklingsPriests") {
-    if (player.faction !== "darklings" || !player.stronghold) throw new Error("no conversion");
-    onceEver("darklings");
-    const count = cmd.count ?? 3;
-    if (!Number.isInteger(count) || count < 1 || count > 3) throw new Error("convert 1 to 3 workers");
-    if (player.workers < count || priestSupply(player) < count) throw new Error("no conversion");
     return;
   }
   if (cmd.action === "bonusSpade") {
@@ -489,7 +493,7 @@ function run(state: GameState, cmd: Command, events: GameEvent[]) {
     }
     // Spades not used by the end of the action are lost.
     player.freeSpades = 0;
-    state.digHex = null;
+    clearDig(state);
     state.actionDone = false;
     if (state.chaosExtra) { state.chaosExtra = false; return; }
     advanceActive(state);
@@ -515,11 +519,11 @@ function run(state: GameState, cmd: Command, events: GameEvent[]) {
   }
   if (cmd.type === "build") {
     // A dwelling on the hex dug this action was already reached, and paid for if it was tunneled to.
-    if (!(state.actionDone && cmd.hex === state.digHex)) paySkip(player, cmd.tunnel, cmd.flight);
+    if (!(state.actionDone && canBuildDug(state, cmd.hex))) paySkip(player, cmd.tunnel, cmd.flight);
     payBuild(state, player, cmd.hex, false);
     // All transforms finish before the dwelling is placed, so any spades left are lost.
     player.freeSpades = 0;
-    state.digHex = null;
+    clearDig(state);
     afterStructure(state, cmd.seat, cmd.hex, 0, "dwelling");
     return;
   }
@@ -530,9 +534,10 @@ function run(state: GameState, cmd: Command, events: GameEvent[]) {
     const beforeFree = player.freeSpades;
     const used = paySpades(player, cost, false);
     hex.terrain = cmd.to;
-    if (state.config.spadeReward === "gained") rewardSpades(player, Math.max(0, cost - beforeFree));
+    if (state.config.spadeReward === "gained") rewardSpades(state, player, Math.max(0, cost - beforeFree));
     rewardUsed(state, player, used);
     if (state.digHex === null) state.digHex = cmd.hex;
+    state.dugHexes.push(cmd.hex);
     markActionDone(state);
     return;
   }
@@ -547,7 +552,8 @@ function run(state: GameState, cmd: Command, events: GameEvent[]) {
       // Mermaids advance shipping at once and score that step.
       if (player.faction === "mermaids" && player.shipping < FACTIONS.mermaids.shippingMax) { player.shipping++; player.vp += player.shipping; }
       // Halflings receive 3 spades to use before this turn ends.
-      if (player.faction === "halflings") grantSpades(state, player, 3);
+      if (player.faction === "halflings") { grantSpades(state, player, 3); state.digAny = true; }
+      if (player.faction === "darklings") player.workers -= gainPriests(player, cmd.priests ?? 0);
     }
     if (cmd.to === "sanctuary") player.sanctuary = true;
     // The Auren stronghold favor tile is queued with the temple and sanctuary tiles so that leech decisions cannot drop it.
@@ -628,11 +634,6 @@ function applySpecial(state: GameState, player: PlayerState, cmd: Extract<Comman
   } else if (cmd.action === "aurenCult") {
     advanceCult(state, player, cmd.cult!, 2);
     player.used.auren = true;
-  } else if (cmd.action === "darklingsPriests") {
-    player.workers -= gainPriests(player, cmd.count ?? 3);
-    player.spent.darklings = true;
-    // Not an action: leave actionDone as it was.
-    return;
   } else if (cmd.action === "bonusSpade") {
     grantSpades(state, player, 1);
     player.used.bon1 = true;
@@ -882,19 +883,33 @@ function paySpades(player: PlayerState, cost: number, dry: boolean, reservedWork
   return cost;
 }
 
+/** With `spadeReward` set to `used`, spades pay when they change a hex. */
 function rewardUsed(state: GameState, player: PlayerState, used: number) {
-  if (state.config.spadeReward === "used") rewardSpades(player, used);
-  if (state.scoreTiles[state.round - 1] === "SCORE1") player.vp += used * 2;
+  if (state.config.spadeReward === "used") rewardSpades(state, player, used);
 }
 
-function rewardSpades(player: PlayerState, count: number) {
+/** Everything a spade pays: the Halflings' point, the Alchemists' stronghold power, and the spade scoring tile. */
+function rewardSpades(state: GameState, player: PlayerState, count: number) {
   if (player.faction === "halflings") player.vp += count;
   if (player.faction === "alchemists" && player.stronghold) gainPower(player, count * 2);
+  if (state.scoreTiles[state.round - 1] === "SCORE1") player.vp += count * 2;
 }
 
+/** With `spadeReward` set to `gained`, spades pay when they are received, used or not. */
 function grantSpades(state: GameState, player: PlayerState, count: number) {
   player.freeSpades += count;
-  if (state.config.spadeReward === "gained") rewardSpades(player, count);
+  if (state.config.spadeReward === "gained") rewardSpades(state, player, count);
+}
+
+/** Whether a dwelling may still go on this hex as part of the current transform-and-build action. */
+function canBuildDug(state: GameState, hex: string) {
+  return state.digAny ? state.dugHexes.includes(hex) : hex === state.digHex;
+}
+
+function clearDig(state: GameState) {
+  state.digHex = null;
+  state.dugHexes = [];
+  state.digAny = false;
 }
 
 function upgradeCost(state: GameState, player: PlayerState, hex: string, to: Building): [number, number] {
@@ -1085,7 +1100,7 @@ function beginRound(state: GameState, round: number) {
   state.phase = "actions";
   state.activeSeat = state.startSeat;
   state.actionDone = false;
-  state.digHex = null;
+  clearDig(state);
   for (const player of state.players) {
     player.passed = false;
     player.used = {};
@@ -1190,7 +1205,7 @@ function payCultBonus(state: GameState, index: number) {
   if (bonus.priests) gainPriests(player, bonus.priests);
   if (bonus.power) gainPower(player, bonus.power);
   if (bonus.spades) {
-    if (state.config.spadeReward === "gained" && !(player.faction === "giants" && bonus.spades === 1)) rewardSpades(player, bonus.spades);
+    if (state.config.spadeReward === "gained" && !(player.faction === "giants" && bonus.spades === 1)) rewardSpades(state, player, bonus.spades);
     if (player.faction === "giants" && bonus.spades === 1) {
       payCultBonus(state, index + 1);
       return;
@@ -1336,7 +1351,7 @@ export function legalCommands(state: GameState): Command[] {
     const tile = Object.keys(state.townPool).find((id) => state.townPool[id] > 0);
     if (state.actionDone) {
       tryAdd({ type: "endTurn", seat });
-      if (state.digHex) tryAdd({ type: "build", seat, hex: state.digHex });
+      for (const hex of state.dugHexes) tryAdd({ type: "build", seat, hex });
       if (player.freeSpades > 0) for (const hex of hexes) tryAdd({ type: "transform", seat, hex, to: home });
     }
     tryAdd({ type: "pass", seat, card: state.round < 6 ? state.bonusRow.find((card) => card !== player.bonus) : undefined });
@@ -1345,13 +1360,13 @@ export function legalCommands(state: GameState): Command[] {
     tryAdd({ type: "sacrifice", seat, amount: 1 });
     tryAdd({ type: "alchemist", seat, direction: "vpToCoin" });
     tryAdd({ type: "alchemist", seat, direction: "coinToVp" });
-    tryAdd({ type: "special", seat, action: "darklingsPriests", count: 1 });
     if (player.faction === "mermaids" && tile) for (const river of hexes) tryAdd({ type: "special", seat, action: "mermaidTown", river, tile });
     if (!state.actionDone) {
       for (const hex of hexes) {
         tryAdd({ type: "build", seat, hex });
         tryAdd({ type: "transform", seat, hex, to: home });
         for (const to of ["trading", "temple", "stronghold", "sanctuary"] as Building[]) tryAdd({ type: "upgrade", seat, hex, to });
+        if (player.faction === "darklings") for (const priests of [1, 2, 3]) tryAdd({ type: "upgrade", seat, hex, to: "stronghold", priests });
         if (player.faction === "dwarves") {
           tryAdd({ type: "build", seat, hex, tunnel: true });
           tryAdd({ type: "transform", seat, hex, to: home, tunnel: true });

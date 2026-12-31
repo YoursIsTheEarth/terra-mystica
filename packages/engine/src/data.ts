@@ -65,5 +65,38 @@ export const FAVOR_TILES = ["FAV1", "FAV2", "FAV3", "FAV4", "FAV5", "FAV6", "FAV
 export const TOWN_TILES = ["coins", "workers", "priest", "power", "cults"] as const;
 export const PROMO_TOWNS = ["TW6", "TW7", "TW8"] as const;
 
-/** TODO: intro dwelling hexes, scoring-tile order, and bonus-card sets are only in the rulebook diagrams (p.5-6). No snellman or other open source transcribed them. */
-export const INTRO_HEXES: Record<number, Record<string, string[]>> | null = null;
+export interface IntroSetup {
+  /** Starting dwelling hexes for each faction, in the seat order of INTRO_FACTIONS. */
+  dwellings: Partial<Record<FactionId, string[]>>;
+  /** The bonus cards in play. Three more than the number of players. */
+  bonus: string[];
+}
+
+/**
+ * The fixed introductory setup, transcribed from the board diagrams on pages 5 and 6 of the
+ * Feuerland English rulebook. Every hex listed is that faction's home terrain on the base map.
+ */
+export const INTRO_SETUP: Record<number, IntroSetup> = {
+  2: {
+    dwellings: { witches: ["C3", "F4"], nomads: ["E8", "F3", "I7"] },
+    bonus: ["BON1", "BON3", "BON4", "BON5", "BON6"],
+  },
+  3: {
+    dwellings: { witches: ["E9", "F4"], nomads: ["F3", "G4", "I7"], alchemists: ["E5", "G5"] },
+    bonus: ["BON1", "BON3", "BON4", "BON5", "BON6", "BON8"],
+  },
+  4: {
+    dwellings: { witches: ["E9", "F4"], nomads: ["D3", "E8", "I7"], halflings: ["E6", "F5"], mermaids: ["D5", "E4"] },
+    bonus: ["BON1", "BON2", "BON3", "BON4", "BON5", "BON6", "BON8"],
+  },
+  5: {
+    dwellings: { witches: ["C3", "E9"], nomads: ["A5", "D3", "I7"], halflings: ["E6", "F5"], mermaids: ["E4", "H4"], giants: ["D4", "D7"] },
+    bonus: ["BON1", "BON2", "BON3", "BON4", "BON5", "BON6", "BON8", "BON9"],
+  },
+};
+
+/**
+ * The introductory order of scoring tiles, round 1 first. The cult-bonus half of the round 6 tile is
+ * covered in the diagram. It is a trading-house tile, and SCORE6 is already used in round 4, so it is SCORE8.
+ */
+export const INTRO_SCORE_TILES = ["SCORE5", "SCORE7", "SCORE1", "SCORE6", "SCORE4", "SCORE8"];
