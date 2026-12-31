@@ -64,7 +64,7 @@ After dwellings are placed, players SHALL take bonus cards in reverse order, sta
 - **AND** each of the 3 unchosen cards SHALL hold 1 coin
 
 ### Requirement: Starting victory point presets
-The engine SHALL store starting victory points in a config table with two presets. The default preset SHALL be `current-rulebook` (rulebook p.6 and p.20). The `original-2012` preset SHALL start every faction at 20. The `current-rulebook` preset SHALL use: Fakirs 30; Auren, Alchemists, and Giants 25; Darklings, Cultists, and Engineers 15; Nomads, Dwarves, Mermaids, Swarmlings, Halflings, Chaos Magicians, and Witches 20. The fixed intro setup SHALL use 20. Round 1 income SHALL still occur after setup.
+Starting victory points SHALL use the `current-rulebook` preset by default (p.6, p.20): Fakirs 30; Auren, Alchemists, and Giants 25; Darklings, Cultists, and Engineers 15; all other base factions 20. The `original-2012` option SHALL start every faction at 20. The intro setup SHALL use 20.
 
 #### Scenario: Default current-rulebook start
 - **GIVEN** a game using the default starting-point preset
