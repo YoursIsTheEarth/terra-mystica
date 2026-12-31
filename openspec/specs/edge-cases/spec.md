@@ -46,8 +46,18 @@ Dwarves and Fakirs SHALL use tunneling or carpet flight only if the target is no
 - **WHEN** they try to carpet-fly to that hex for 4 points
 - **THEN** the flight SHALL be rejected
 
-### Requirement: Halflings and Alchemists need a used spade
-Halflings SHALL score 1 point only for a spade that is actually used. After their stronghold, Alchemists SHALL gain 2 power only for a spade that is actually used. Giants who receive a single cult-bonus spade SHALL lose it.
+### Requirement: Spade rewards from any source
+Halflings SHALL score 1 point for each spade gained by any means, including bought spades, power-action spades, bonus-card spades, cult-bonus spades, and stronghold spades. After their stronghold, Alchemists SHALL gain 2 power for each spade gained by any means. Giants who receive a single cult-bonus spade SHALL forfeit that spade; that forfeit rule is separate from the Halfling and Alchemist rewards.
+
+#### Scenario: Cult-bonus spade counts
+- **GIVEN** Halflings receive 2 spades from a cult bonus and place both
+- **WHEN** the bonus resolves
+- **THEN** Halflings SHALL gain 2 victory points
+
+#### Scenario: Alchemist stronghold power from a cult spade
+- **GIVEN** Alchemists have a stronghold and receive 1 spade from a cult bonus
+- **WHEN** the bonus resolves
+- **THEN** Alchemists SHALL gain 2 power
 
 #### Scenario: Unused Giants spade
 - **GIVEN** Giants receive 1 spade from a cult bonus
@@ -63,7 +73,7 @@ If taking a favor tile founds a town, the key SHALL arrive in time to use that t
 - **THEN** the new key MAY be used to enter Fire 10
 
 ### Requirement: Resource conversion limits
-Players SHALL convert only on their own turn, or during final scoring. They SHALL NOT convert in the middle of an action or on another player's turn to catch overflow power.
+Players SHALL convert ordinary resources only on their own turn, or during final scoring. They SHALL NOT convert in the middle of an action or on another player's turn to catch overflow power. This limit is the BoardGameGeek FAQ conversion ruling. Alchemists' point and coin trades are exempt and MAY happen at any time.
 
 #### Scenario: No conversion on another player's turn
 - **GIVEN** player A is resolving a build

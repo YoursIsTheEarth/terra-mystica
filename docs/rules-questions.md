@@ -1,14 +1,15 @@
 # Open rules questions
 
-These items need a decision from Luke before or during the engine milestone. Specs currently follow the reading in the first bullet of each item.
+These items need a decision from Luke before or during the engine milestone. Specs currently follow the reading named in each item.
 
 ## 1. Starting victory points
 
-- Printed base rules start every faction at 20.
-- Feuerland's September 2020 sheet, also printed in later expansion rulebooks, uses map-balanced starts on the base map: Fakirs 30; Auren, Alchemists, and Giants 25; Nomads, Dwarves, Mermaids, Swarmlings, Halflings, Chaos Magicians, and Witches 20; Engineers, Cultists, and Darklings 15.
-- An older 2017 community table used different numbers and should not be used.
+- The 2012 printing starts every faction at 20.
+- The current Feuerland English rulebook appendix prints per-faction starting points: Fakirs 30; Auren, Alchemists, and Giants 25; Darklings, Cultists, and Engineers 15; every other base faction 20.
+- The September 2020 Feuerland sheet matches that current-rulebook table on the base map.
+- Specs store both presets in a config table and default to `current-rulebook` until Luke chooses.
 
-Decision needed: default to 20, default to the 2020 table, or offer both as a lobby option.
+Decision needed: keep the current-rulebook default, switch the default to 20, or expose both as a lobby option.
 
 ## 2. Which printing is "the base game"
 
@@ -18,9 +19,9 @@ Decision needed: lock Milestone 2 to the original 8 / 9 / 10 counts, or include 
 
 ## 3. Scoring-tile shuffle
 
-The official update forbids the spade scoring tile in rounds 5 and 6 by setting it aside and redrawing. The FAQ notes that this slightly lowers that tile's chance of appearing.
+The official update forbids the spade scoring tile in rounds 5 and 6 by setting it aside and redrawing. The FAQ notes that this slightly lowers that tile's chance of appearing. jsnell/terra-mystica instead reshuffles the six tiles until the spade tile is not in round 5 or 6.
 
-Decision needed: implement the official redraw, or the unofficial "draw six first, then place" alternative.
+Decision needed: implement the official set-aside redraw, or the snellman reshuffle.
 
 ## 4. Two-player game
 
@@ -42,9 +43,9 @@ Decision needed: implement only the variable main game, or also the teaching set
 
 ## 7. End-game conversion order
 
-Final resource scoring converts leftover priests, workers, and power into coins, then awards points per coins. The rulebook allows conversions during final scoring, including sacrificing power.
+Final resource scoring converts leftover priests, workers, and convertible power into coins, then awards points per coins. Bowl III power converts 1-for-1 to coins. Bowl II power converts only by sacrificing. Bowl I power does not convert. Because 1 power already buys 1 coin, spending 3 power for a worker or 5 power for a priest cannot produce more coins than converting that power directly. Greedy conversion is therefore always optimal, so auto-convert is safe.
 
-Decision needed: auto-convert with a documented greedy order, or let each player choose conversion order before points are awarded. Choice can matter for Alchemists and for odd leftover power.
+Decision needed: none for correctness. Auto-convert may still be offered as a convenience.
 
 ## 8. Favor-tile copy counts versus unique types
 
@@ -52,8 +53,8 @@ There are 12 favor-tile types and 28 physical tiles. A player may hold only one 
 
 Decision needed: none if the engine tracks types and remaining copies. Confirm that Chaos Magicians still cannot take two copies of the same type.
 
-## 9. Default branch name
+## 9. Unused Halfling and Alchemist spades
 
-The GitHub repository default branch is `master`. The Milestone 1 request asked for a pull request into `main`.
+The current rulebook awards Halfling points and, after the stronghold, Alchemist power for each spade gained. The BoardGameGeek FAQ says an unused spade does not pay. Specs currently follow the audit reading: count every spade gained by any means.
 
-Decision needed: keep `master`, or create `main` and change the default branch.
+Decision needed: confirm whether an unused free spade still pays.

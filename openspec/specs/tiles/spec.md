@@ -9,45 +9,61 @@ Define favor tiles, town tiles, bonus cards, and scoring tiles for the base game
 ### Requirement: Favor tiles
 There SHALL be 12 favor-tile types and 28 tiles: one copy of each 3-step cult tile, and three copies of each other type. Taking a tile SHALL immediately apply its cult steps. Ongoing effects SHALL last for the rest of the game.
 
-Favor types:
+#### Scenario Outline: Each favor tile
+- **GIVEN** a player takes favor tile `<id>`
+- **WHEN** the tile resolves
+- **THEN** the player SHALL gain `<cult>` and the listed effect `<effect>`
 
-- Fire 3, Water 3, Earth 3, Air 3: cult steps only.
-- Fire 2: towns need power 6 instead of 7.
-- Water 2: once per round, advance 1 cult step.
-- Earth 2: income of 1 worker and 1 power.
-- Air 2: income of 4 power.
-- Fire 1: income of 3 coins.
-- Water 1: 3 points whenever a trading house is built.
-- Earth 1: 2 points whenever a dwelling is built.
-- Air 1: when passing, 2/3/3/4 points for 1/2/3/4 trading houses.
-
-#### Scenario: Town threshold drops
-- **GIVEN** a player takes the Fire 2 favor tile
-- **WHEN** that player later checks town founding
-- **THEN** a town SHALL need power value 6 instead of 7
+Examples:
+| id | cult | effect |
+| FAV1 | Fire +3 | none |
+| FAV2 | Water +3 | none |
+| FAV3 | Earth +3 | none |
+| FAV4 | Air +3 | none |
+| FAV5 | Fire +2 | towns need power 6 |
+| FAV6 | Water +2 | once per round, advance 1 cult step |
+| FAV7 | Earth +2 | income 1 worker and 1 power |
+| FAV8 | Air +2 | income 4 power |
+| FAV9 | Fire +1 | income 3 coins |
+| FAV10 | Water +1 | 3 points per trading house built |
+| FAV11 | Earth +1 | 2 points per dwelling built |
+| FAV12 | Air +1 | pass points 2/3/3/4 for 1/2/3/4 trading houses |
 
 ### Requirement: Town tiles
-The base game SHALL have two copies of each of these town tiles: 5 points and 6 coins; 7 points and 2 workers; 9 points and 1 priest; 6 points and 8 power; 8 points and 1 step on every cult. A player MAY hold more than one copy of the same town tile. Founding a town SHALL award the tile's points and its one-time reward, plus any town points on the current scoring tile.
+The base game SHALL have two copies of each of 5 town tiles. A player MAY hold more than one copy of the same town tile. Founding a town SHALL award the tile's points and its one-time reward, plus any town points on the current scoring tile. If no town tile remains, a new town SHALL NOT be founded.
 
-#### Scenario: Cult town tile
-- **GIVEN** a player founds a town and chooses the 8-point cult tile
+#### Scenario Outline: Each town tile
+- **GIVEN** a player founds a town and chooses `<tile>`
 - **WHEN** the tile is taken
-- **THEN** the player SHALL gain 8 points and advance 1 step on each cult
+- **THEN** the player SHALL gain `<points>` victory points and `<reward>`
+
+Examples:
+| tile | points | reward |
+| coins | 5 | 6 coins |
+| workers | 7 | 2 workers |
+| priest | 9 | 1 priest |
+| power | 6 | 8 power |
+| cults | 8 | 1 step on each cult |
 
 ### Requirement: Bonus cards
-The 9 base bonus cards SHALL be:
+The 9 base bonus cards SHALL match the table below. Passing SHALL return the current card and take one of the three face-up cards, collecting any coins on it. The returned card SHALL NOT be taken back immediately. Round 6 SHALL NOT award a new card.
 
-- 1 priest income.
-- 1 worker and 3 power income.
-- 6 coins income.
-- 3 power income, and shipping +1 during that round's action phase only.
-- 2 coins income, plus a once-per-round special action for 1 free spade and transform-and-build.
-- 4 coins income, plus a once-per-round special action to advance 1 cult step.
-- 2 coins income, and 1 point per dwelling when passing.
-- 1 worker income, and 2 points per trading house when passing.
-- 2 workers income, and 4 points for a built stronghold and/or 4 points for a built sanctuary when passing.
+#### Scenario Outline: Each bonus card
+- **GIVEN** a player holds bonus card `<id>`
+- **WHEN** income, the action phase, or passing is resolved as applicable
+- **THEN** the card SHALL grant `<income>` and `<extra>`
 
-Passing SHALL return the current card and take one of the three face-up cards, collecting any coins on it. The returned card SHALL NOT be taken back immediately. Round 6 SHALL NOT award a new card.
+Examples:
+| id | income | extra |
+| BON1 | 2 coins | once per round, 1 free spade and transform-and-build |
+| BON2 | 4 coins | once per round, advance 1 cult step |
+| BON3 | 6 coins | none |
+| BON4 | 3 power | shipping +1 during this action phase only |
+| BON5 | 1 worker and 3 power | none |
+| BON6 | 2 workers | pass: 4 points for a stronghold and/or 4 for a sanctuary |
+| BON7 | 1 worker | pass: 2 points per trading house |
+| BON8 | 1 priest | none |
+| BON9 | 2 coins | pass: 1 point per dwelling |
 
 #### Scenario: Coins on a passed card
 - **GIVEN** a face-up bonus card holds 2 coins
@@ -55,20 +71,25 @@ Passing SHALL return the current card and take one of the three face-up cards, c
 - **THEN** the player SHALL receive those 2 coins
 
 ### Requirement: Scoring tiles
-The 8 base scoring tiles SHALL be:
+The 8 base scoring tiles SHALL match the table below. Cult bonuses SHALL pay as many times as the requirement is met. Positions SHALL NOT be spent. Round 6 pays the action-phase half only.
 
-- 2 points per spade used; end of round, 1 coin per Earth step.
-- 5 points per town founded; end of round, 1 spade per 4 Earth steps.
-- 2 points per dwelling; end of round, 1 priest per 4 Water steps.
-- 2 points per dwelling; end of round, 4 power per 4 Fire steps.
-- 3 points per trading house; end of round, 1 spade per 4 Air steps.
-- 3 points per trading house; end of round, 1 spade per 4 Water steps.
-- 5 points for a stronghold or sanctuary; end of round, 1 worker per 2 Air steps.
-- 5 points for a stronghold or sanctuary; end of round, 1 worker per 2 Fire steps.
+#### Scenario Outline: Each scoring tile
+- **GIVEN** scoring tile `<id>` is the current round tile
+- **WHEN** the named action happens, and later the cult bonus is paid if the round is 1 to 5
+- **THEN** the tile SHALL award `<action>` and `<bonus>`
 
-Cult bonuses SHALL pay as many times as the requirement is met. Positions SHALL NOT be spent.
+Examples:
+| id | action | bonus |
+| SCORE1 | 2 points per spade | 1 coin per Earth step |
+| SCORE2 | 5 points per town | 1 spade per 4 Earth steps |
+| SCORE3 | 2 points per dwelling | 1 priest per 4 Water steps |
+| SCORE4 | 5 points for stronghold or sanctuary | 1 worker per 2 Fire steps |
+| SCORE5 | 2 points per dwelling | 4 power per 4 Fire steps |
+| SCORE6 | 3 points per trading house | 1 spade per 4 Water steps |
+| SCORE7 | 5 points for stronghold or sanctuary | 1 worker per 2 Air steps |
+| SCORE8 | 3 points per trading house | 1 spade per 4 Air steps |
 
 #### Scenario: Multiple earth coins
-- **GIVEN** the earth-coin scoring tile and a player on Earth 6
+- **GIVEN** SCORE1 and a player on Earth 6
 - **WHEN** the cult bonus is paid
 - **THEN** that player SHALL gain 6 coins

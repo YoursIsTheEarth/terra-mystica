@@ -20,7 +20,7 @@ Each player SHALL have 12 power tokens split among bowls I, II, and III. Gaining
 - **THEN** the action SHALL be rejected unless power is sacrificed first
 
 ### Requirement: Conversions
-On a player's own turn, before or after the action, that player MAY convert 5 power to 1 priest, 3 power to 1 worker, 1 power to 1 coin, 1 priest to 1 worker, or 1 worker to 1 coin, any number of times. Conversions SHALL NOT happen in the middle of another player's turn.
+On a player's own turn, before or after the action, that player MAY convert 5 power to 1 priest, 3 power to 1 worker, 1 power to 1 coin, 1 priest to 1 worker, or 1 worker to 1 coin, any number of times. Conversions SHALL NOT happen in the middle of another player's turn. Alchemists' coin and point trades are a separate ability and MAY happen at any time.
 
 #### Scenario: Convert after an action
 - **GIVEN** it is a player's turn and the action is finished
@@ -36,11 +36,11 @@ If bowl III is short, a player MAY move tokens from bowl II to bowl III and remo
 - **THEN** 2 tokens SHALL move from bowl II to bowl III and 2 tokens SHALL leave the game
 
 ### Requirement: Leeching power
-When a player builds or upgrades a structure, each opponent with directly adjacent structures MAY take power equal to the sum of those structures' power values, paying victory points equal to power taken minus 1. The opponent SHALL take all possible power or none, except when bowls cannot hold it all or the point cost would drive the score below 0. Decisions SHALL proceed in current turn order, starting with the player after the active player.
+When a player builds or upgrades a structure, each opponent with directly adjacent structures MAY take power equal to the sum of those structures' power values. The point cost SHALL be one less than the power taken. The opponent SHALL take the whole offer or none, except when bowls cannot hold it all or the point cost would drive the score below 0.
 
-#### Scenario: Three power costs two points
-- **GIVEN** an opponent has a dwelling and a temple directly adjacent to a newly built dwelling
-- **WHEN** that opponent accepts the leech
+#### Scenario: Adjacent dwelling and temple
+- **GIVEN** an opponent has a dwelling and a temple sharing edges with a newly built dwelling
+- **WHEN** that opponent accepts the offered power
 - **THEN** the opponent SHALL gain 3 power and lose 2 victory points
 
 #### Scenario: Partial take only when bowls are full
@@ -48,13 +48,39 @@ When a player builds or upgrades a structure, each opponent with directly adjace
 - **WHEN** the opponent accepts
 - **THEN** the opponent SHALL gain 2 power and lose 1 victory point
 
-### Requirement: Board power actions
-The six board actions SHALL cost 3 power for a bridge, 3 for a priest, 4 for 2 workers, 4 for 7 coins, 4 for 1 spade plus transform-and-build, and 6 for 2 spades plus transform-and-build. Each SHALL be usable once per round. A player MAY take a resource power action even if the resource cannot be received, except that a priest cannot be taken if the player already has 7 priests.
+### Requirement: Leech order
+Leech offers SHALL be answered clockwise, beginning with the seat immediately left of the active player and continuing around the table.
 
-#### Scenario: Bridge action taken once
-- **GIVEN** the bridge power action is still free this round
-- **WHEN** a player spends 3 power and builds a legal bridge
-- **THEN** the action SHALL be closed until cleanup
+#### Scenario: Left neighbor answers first
+- **GIVEN** seats A, B, and C in clockwise order, and A builds next to both B and C
+- **WHEN** leech decisions begin
+- **THEN** B SHALL decide before C
+
+### Requirement: Passed players still leech
+A player who has already passed, including in round 6, SHALL still accept or decline power offered by a later build or upgrade.
+
+#### Scenario: Passed player in round 6
+- **GIVEN** round 6, player B has passed, and player A then builds next to B
+- **WHEN** the leech offer is made
+- **THEN** B SHALL still be asked to accept or decline
+
+### Requirement: Board power actions
+Each board power action SHALL be usable once per round. A player MAY take a resource power action even if the resource cannot be received, except that a priest cannot be taken if the player already has 7 priests.
+
+#### Scenario Outline: Six power actions
+- **GIVEN** the `<action>` power action is free and the player has enough bowl III power
+- **WHEN** the player takes that action
+- **THEN** the player SHALL pay `<cost>` power and receive `<effect>`
+- **AND** the action SHALL be closed until cleanup
+
+Examples:
+| action | cost | effect |
+| bridge | 3 | one legal bridge |
+| priest | 3 | 1 priest |
+| workers | 4 | 2 workers |
+| coins | 4 | 7 coins |
+| one spade | 4 | 1 spade and a transform-and-build |
+| two spades | 6 | 2 spades and a transform-and-build |
 
 #### Scenario: Second player blocked
 - **GIVEN** the 7-coin power action is already taken this round
