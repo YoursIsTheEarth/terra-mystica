@@ -44,7 +44,7 @@ When a player builds or upgrades a structure, each opponent with directly adjace
 - **THEN** the opponent SHALL gain 3 power and lose 2 victory points
 
 #### Scenario: Partial take only when bowls are full
-- **GIVEN** an opponent is offered 3 power but can move only 2 tokens into bowl III
+- **GIVEN** an opponent with bowls 0 / 2 / 10 is offered 3 power, so the bowls can absorb only 2
 - **WHEN** the opponent accepts
 - **THEN** the opponent SHALL gain 2 power and lose 1 victory point
 
@@ -65,7 +65,7 @@ A player who has already passed, including in round 6, SHALL still accept or dec
 - **THEN** B SHALL still be asked to accept or decline
 
 ### Requirement: Board power actions
-Each board power action SHALL be usable once per round. A player MAY take a resource power action even if the resource cannot be received, except that a priest cannot be taken if the player already has 7 priests.
+Each board power action SHALL be usable once per round. A player MAY take a resource power action even if the resource cannot be received. A player whose 7 priests are all in hand or on the cult board MAY still take the priest power action, SHALL pay its power, and SHALL gain no priest.
 
 #### Scenario Outline: Six power actions
 - **GIVEN** the `<action>` power action is free and the player has enough bowl III power
@@ -81,6 +81,12 @@ Examples:
 | coins | 4 | 7 coins |
 | one spade | 4 | 1 spade and a transform-and-build |
 | two spades | 6 | 2 spades and a transform-and-build |
+
+#### Scenario: Priest action with no priest in supply
+- **GIVEN** a player has all 7 priests in hand or on the cult board and 3 power in bowl III
+- **WHEN** the player takes the priest power action
+- **THEN** the action SHALL be accepted and 3 power SHALL be paid
+- **AND** the player SHALL gain no priest
 
 #### Scenario: Second player blocked
 - **GIVEN** the 7-coin power action is already taken this round

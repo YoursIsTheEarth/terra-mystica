@@ -77,10 +77,15 @@ Starting victory points SHALL use the `current-rulebook` preset by default (p.6,
 - **THEN** every faction SHALL have 20 victory points
 
 ### Requirement: Fixed intro setup option
-The engine SHALL offer the fixed intro setup from rulebook p.4-5 and p.8. Factions SHALL be the recommended set for the player count. Starting dwellings SHALL use the pictured intro spaces. Starting victory points SHALL be 20. The variable main game SHALL remain the default. The pictured dwelling hexes, scoring-tile order, and bonus-card sets are diagrams in the rulebook and are not yet transcribed into coordinates.
+The engine SHALL offer the fixed intro setup from rulebook p.4-5 and p.8. Factions SHALL be the recommended set for the player count. Starting dwellings SHALL use the pictured intro spaces. Starting victory points SHALL be 20. The variable main game SHALL remain the default. The intro data is not yet transcribed (open item in `docs/rules-questions.md`). Until it is, the engine SHALL reject the intro setup option.
+
+#### Scenario: Intro setup rejected until its data exists
+- **GIVEN** the intro dwelling hexes, scoring-tile order, and bonus-card sets are not in the specs
+- **WHEN** a game is created with the intro setup option
+- **THEN** the option SHALL be rejected with a reason
 
 #### Scenario: Intro setup uses flat 20
-- **GIVEN** a 4-player game with the intro setup option
+- **GIVEN** the intro data has been transcribed and a 4-player game uses the intro setup option
 - **WHEN** setup finishes
 - **THEN** the factions SHALL be Witches, Nomads, Halflings, and Mermaids
 - **AND** every faction SHALL start at 20 victory points
