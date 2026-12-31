@@ -113,9 +113,10 @@ The engine SHALL enforce every faction ability in the faction data section, incl
 - **THEN** Cultists SHALL advance 1 step on a cult of their choice
 
 #### Scenario: Witches ride needs existing Forest
-- **GIVEN** Witches have a stronghold and a reachable non-Forest hex
-- **WHEN** they try to use Witches' Ride on that hex after transforming it to Forest in the same action
+- **GIVEN** Witches have a stronghold and an empty hex that is not Forest
+- **WHEN** they try to use Witches' Ride on that hex
 - **THEN** the action SHALL be rejected
+- **AND** the Ride SHALL NOT transform the hex
 
 #### Scenario: Alchemists trade off turn
 - **GIVEN** it is another player's action and Alchemists have 2 coins
@@ -134,7 +135,7 @@ The engine SHALL enforce every faction ability in the faction data section, incl
 
 #### Scenario: Sandstorm is not a spade
 - **GIVEN** Nomads have a stronghold and the current scoring tile awards 2 points per spade
-- **WHEN** Nomads use Sandstorm to change one directly adjacent hex to Desert
+- **WHEN** Nomads use Sandstorm to change one hex sharing an edge with their structure to Desert
 - **THEN** the change SHALL count as 0 spades
 - **AND** the spade scoring tile SHALL award 0 points
 - **AND** the same non-spade change SHALL award Halflings 0 points and post-stronghold Alchemists 0 power
@@ -177,7 +178,7 @@ Abilities:
 - Giants: always pay 2 spades to change a hex to Wasteland. A single cult-bonus spade is forfeited. Stronghold: once per round, 2 free spades to turn one reachable hex into Wasteland and optionally build.
 - Cultists: if at least one opponent takes power from their build or upgrade, advance 1 cult step; if every eligible opponent refuses, gain 1 power; if nobody could take power, gain nothing.
 - Fakirs: carpet flight skips 1 hex for 1 priest and 4 points, only when needed. Stronghold: skip up to 2 hexes. Area scoring treats carpet-reachable structures as connected, with no priest cost.
-- Nomads: third starting dwelling. Stronghold: once per round, turn a directly adjacent land hex into Desert. This is not a spade. Bridges and shipping do not extend it.
+- Nomads: third starting dwelling. Stronghold: once per round, turn a land hex that shares an edge with one of their structures into Desert. This is not a spade. Bridges and shipping do not extend it, so this is narrower than direct adjacency in the map spec.
 - Engineers: bridge action for 2 workers, any number of times per round, up to 3 bridges. Stronghold: when passing, 3 points per bridge joining two of their structures.
 - Dwarves: tunneling skips 1 hex for 2 workers and 4 points, only when needed. Stronghold: tunneling costs 1 worker. Area scoring treats tunnel-reachable structures as connected, with no worker cost.
 

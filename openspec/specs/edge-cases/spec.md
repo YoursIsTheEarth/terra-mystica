@@ -23,7 +23,7 @@ A player SHALL NOT lose victory points for a leech if that loss would make the s
 - **THEN** the player SHALL take 2 power and finish at 0 points
 
 ### Requirement: Piece limits
-If a player has no dwelling left, a build SHALL be illegal. If a player has no priest left in supply, priest income and the priest power action SHALL fail to grant a priest. Bridges SHALL be limited to 3.
+If a player has no dwelling left, a build SHALL be illegal. If a player has no priest left in supply, priest income and the priest power action SHALL grant no priest. The priest power action SHALL remain legal and SHALL still cost its power. Bridges SHALL be limited to 3.
 
 #### Scenario: No dwellings left
 - **GIVEN** all 8 dwellings of a faction are already on the map
@@ -47,7 +47,7 @@ Dwarves and Fakirs SHALL use tunneling or carpet flight only if the target is no
 - **THEN** the flight SHALL be rejected
 
 ### Requirement: Spade rewards for used spades
-Config flag `spadeReward` SHALL be `used` by default, or `gained`. With `used`, Halflings SHALL score 1 point, and post-stronghold Alchemists SHALL gain 2 power, only for a spade actually used to terraform. An unused spade SHALL NOT pay. Sources: BGG FAQ sections 3.2 and 3.3, and https://boardgamegeek.com/thread/893170/article/10686717. Rulebook p.20 and snellman pay on gain; that reading is the `gained` option. Giants still forfeit a single cult-bonus spade.
+Config flag `spadeReward` SHALL be `used` by default, or `gained`. With `used`, Halflings SHALL score 1 point, and post-stronghold Alchemists SHALL gain 2 power, only for a spade actually used to terraform. An unused spade SHALL NOT pay. The spade scoring tile SHALL follow the same flag: with `used`, it SHALL award its 2 points only for a spade actually used to terraform, and with `gained`, for each spade received. Giants still forfeit a single cult-bonus spade.
 
 #### Scenario: Used cult-bonus spade pays Halflings
 - **GIVEN** default `spadeReward` and Halflings receive 2 spades from a cult bonus and use both to terraform
@@ -69,9 +69,11 @@ Config flag `spadeReward` SHALL be `used` by default, or `gained`. With `used`, 
 - **WHEN** the bonus resolves
 - **THEN** the spade SHALL be lost and no hex SHALL change
 
-## Source notes
-
-Default `spadeReward=used` follows BGG FAQ 3.2 and 3.3 and https://boardgamegeek.com/thread/893170/article/10686717. Rulebook p.20 says the reward is for each spade received. Snellman `resources.pm` lines 389-392 score on gain, and `acting.pm` lines 607-613 force leftover spades into a transform.
+#### Scenario: Unused spade scores nothing on the spade tile
+- **GIVEN** default `spadeReward`, the current scoring tile awards 2 points per spade, and a player takes the 2-spade power action
+- **AND** the first hex needs only 1 spade and no second reachable hex can be transformed
+- **WHEN** the action resolves with 1 spade used
+- **THEN** the player SHALL gain 2 points from the scoring tile, not 4
 
 ### Requirement: Favor and town timing
 If taking a favor tile founds a town, the key SHALL arrive in time to use that tile's cult steps to enter space 10. Chaos Magicians MAY choose the order of their two favor tiles. Power leech decisions SHALL finish before the active player chooses favor or town tiles.
@@ -88,3 +90,7 @@ Players SHALL convert ordinary resources only on their own turn, before or after
 - **GIVEN** player A is resolving a build
 - **WHEN** player B tries to convert power before deciding a leech
 - **THEN** the conversion SHALL be rejected
+
+## Source notes
+
+Default `spadeReward=used` follows BGG FAQ 3.2 and 3.3 and https://boardgamegeek.com/thread/893170/article/10686717. Rulebook p.20 says the reward is for each spade received. Snellman `resources.pm` lines 389-392 score on gain, and `acting.pm` lines 607-613 force leftover spades into a transform.

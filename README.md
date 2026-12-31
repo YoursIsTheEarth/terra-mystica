@@ -27,4 +27,4 @@ This is an unofficial fan implementation. It is not affiliated with, endorsed by
 - [Edge cases](openspec/specs/edge-cases/spec.md)
 - [Architecture proposal](docs/architecture.md)
 - [Sources](docs/sources.md)
-- [Open rules questions](docs/rules-questions.md)
+- [Rules decisions and open items](docs/rules-questions.md)

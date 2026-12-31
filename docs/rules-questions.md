@@ -1,6 +1,6 @@
 # Rules decisions
 
-Luke decided these items. The specs follow the decisions below. All questions are decided.
+Luke decided these items. The specs follow the decisions below. All rules questions are decided. One data item is open; see the end of this file.
 
 ## 1. Starting victory points
 
@@ -41,3 +41,21 @@ Decided. Halflings victory points and Alchemists post-stronghold power pay only 
 ## 10. Default branch
 
 Decided. The default branch stays `master`.
+
+## 11. Priest power action with no priest in supply
+
+Decided. A player whose 7 priests are all in hand or on the cult board may still take the priest power action. It costs its 3 power and grants no priest. This matches the general rule that a power action may be taken even if its resource cannot be gained.
+
+## 12. Spade scoring tile and unused spades
+
+Decided. The spade scoring tile follows config flag `spadeReward`. With the default `used`, it awards 2 points only for a spade actually used to terraform. With `gained`, it awards them for each spade received.
+
+## 13. Sacrificing power in final scoring
+
+Decided. With `finalConversion=auto`, the engine makes every bowl II sacrifice that yields a coin, with no player choice. Player-chosen sacrifice exists only with `finalConversion=manual`.
+
+## Open items
+
+### Intro setup data
+
+Decision 6 includes the fixed intro setup, but its data is not in the specs: the recommended factions for 2, 3, and 5 players, the pictured starting dwelling hexes, the scoring-tile order, and the bonus-card sets (rulebook p.4-5, p.8). The setup spec rejects the option until these are transcribed into map coordinates and tile ids.
