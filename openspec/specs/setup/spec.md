@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define how a variable main game is prepared for each legal player count, including tiles, factions, starting pieces, and the first bonus-card draft.
+Define how a variable main game is prepared for each legal player count, including tiles, factions, starting pieces, starting points, and the first bonus-card draft.
 
 ## Requirements
 
@@ -33,7 +33,7 @@ The system SHALL shuffle the 8 base scoring tiles and place 6 of them face up as
 - **THEN** the cult-bonus half of the round 6 tile SHALL be inactive
 
 ### Requirement: Faction draft
-The start player SHALL choose a faction first. Other players SHALL choose in clockwise order. After factions are chosen, each player SHALL receive that faction's starting resources, power split, cult advances, shipping, and spade rate.
+The start player SHALL choose a faction first. Other players SHALL choose in clockwise order. After factions are chosen, each player SHALL receive that faction's starting resources, power split, cult advances, shipping, spade rate, and starting victory points from the active preset.
 
 #### Scenario: Clockwise faction picks
 - **GIVEN** player A is start player in a 3-player game
@@ -41,7 +41,7 @@ The start player SHALL choose a faction first. Other players SHALL choose in clo
 - **THEN** A SHALL pick first, then B, then C
 
 ### Requirement: Starting dwellings
-Most factions SHALL place 2 dwellings on empty home-terrain hexes. Placement SHALL go clockwise for the first dwelling, then counterclockwise for the second. Nomads SHALL place a third dwelling after every faction has placed its second. Chaos Magicians SHALL place their only dwelling after all other starting dwellings, including the Nomads' third.
+Most factions place two opening dwellings on empty home terrain. The first placement round proceeds clockwise from the start player. The second placement round proceeds counterclockwise from the last player. Nomads then place one extra dwelling. Chaos Magicians place their single dwelling after every other opening dwelling.
 
 #### Scenario: Chaos Magicians place last
 - **GIVEN** Nomads and Chaos Magicians are both in the game
@@ -63,10 +63,15 @@ After dwellings are placed, players SHALL take bonus cards in reverse order, sta
 - **THEN** the last player SHALL choose first and the start player SHALL choose last
 - **AND** each of the 3 unchosen cards SHALL hold 1 coin
 
-### Requirement: Printed starting points
-Unless a lobby option selects the 2020 map-balanced table, every faction SHALL start at 20 victory points. The first income phase of round 1 SHALL still occur after setup.
+### Requirement: Starting victory point presets
+The engine SHALL store starting victory points in a config table with two presets. The default preset SHALL be `current-rulebook` until the owner chooses otherwise. The `original-2012` preset SHALL start every faction at 20. The `current-rulebook` preset SHALL use: Fakirs 30; Auren, Alchemists, and Giants 25; Darklings, Cultists, and Engineers 15; Nomads, Dwarves, Mermaids, Swarmlings, Halflings, Chaos Magicians, and Witches 20. Round 1 income SHALL still occur after setup.
 
-#### Scenario: Default start score
-- **GIVEN** a game using printed starting points
+#### Scenario: Default current-rulebook start
+- **GIVEN** a game using the default starting-point preset
+- **WHEN** setup finishes for Fakirs and Engineers
+- **THEN** Fakirs SHALL have 30 victory points and Engineers SHALL have 15
+
+#### Scenario: Original 2012 start
+- **GIVEN** a game using the original-2012 preset
 - **WHEN** setup finishes
-- **THEN** every player SHALL have 20 victory points before round 1 income
+- **THEN** every faction SHALL have 20 victory points

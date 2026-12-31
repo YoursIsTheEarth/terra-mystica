@@ -15,12 +15,17 @@ A game SHALL last 6 rounds. Each of rounds 1 to 5 SHALL run income, actions, the
 - **THEN** round 1 income SHALL be paid before any action
 
 ### Requirement: Income phase
-In income, every player SHALL receive workers, coins, priests, and power shown by structures on the map, the current bonus card, and owned favor tiles. Income SHALL be paid even in round 1, after starting resources.
+In income, every player SHALL receive workers, coins, priests, and power from the uncovered faction-board spaces, the current bonus card, and owned favor tiles. Dwelling income SHALL use the 0-to-8 table, including the base worker. Income SHALL be paid in round 1 after starting resources.
 
 #### Scenario: Dwelling workers
 - **GIVEN** Witches have 2 dwellings on the map and no worker income from tiles
 - **WHEN** income is paid
-- **THEN** Witches SHALL receive 2 workers from dwellings
+- **THEN** Witches SHALL receive 3 workers from the dwelling track
+
+#### Scenario: Base worker with no dwellings
+- **GIVEN** a default faction has 0 dwellings on the map
+- **WHEN** income is paid
+- **THEN** dwelling income SHALL be 1 worker
 
 ### Requirement: Action phase
 Starting with the start player, each player who has not passed SHALL take exactly one action, then play SHALL continue clockwise. The phase SHALL end only when every player has passed. A player who has not passed MAY keep acting after others have passed.
@@ -31,7 +36,7 @@ Starting with the start player, each player who has not passed SHALL take exactl
 - **THEN** the remaining player SHALL keep taking actions until passing
 
 ### Requirement: Cleanup
-After rounds 1 to 5, cult bonuses SHALL be paid in the next round's turn order. Spade bonuses SHALL be placed immediately, with no extra purchased spades and no building. Action tokens SHALL be cleared. Each of the 3 leftover bonus cards SHALL gain 1 coin. The current scoring tile SHALL be turned down.
+After rounds 1 to 5, cult bonuses SHALL be paid in the next round's turn order. This order is printed in the rulebook cult-bonus section. Spade bonuses SHALL be placed immediately, with no extra purchased spades and no building. Action tokens SHALL be cleared. Each of the 3 leftover bonus cards SHALL gain 1 coin. The current scoring tile SHALL be turned down.
 
 #### Scenario: Spade bonus cannot buy more spades
 - **GIVEN** a player receives 1 spade from a cult bonus and needs 2 to reach home terrain

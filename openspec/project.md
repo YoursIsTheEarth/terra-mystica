@@ -22,7 +22,7 @@ Out of scope unless Luke later expands the project:
 
 Each capability lives in `openspec/specs/<capability>/spec.md`. Requirements use SHALL. Scenarios use GIVEN / WHEN / THEN so engine tests can be written directly from them.
 
-Numbers that appear only on faction boards (starting resources, income tracks, upgrade costs, shipping rewards) were cross-checked against the open implementation at terra.snellman.net. See `docs/sources.md`.
+Numbers that appear only on faction boards (starting resources, income tracks, upgrade costs, shipping rewards) were cross-checked against the open implementation at terra.snellman.net. Starting victory points default to the current Feuerland rulebook preset. See `docs/sources.md` and `docs/rules-questions.md`.
 
 ## Open decisions
 
