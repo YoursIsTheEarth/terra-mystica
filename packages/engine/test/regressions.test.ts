@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apply, readyGame, validate } from "../src/index.js";
+import { apply, legalCommands, readyGame, validate } from "../src/index.js";
 import type { FactionId } from "../src/data.js";
 import type { Building, Command, GameState } from "../src/types.js";
 import type { Terrain } from "../src/map.js";
@@ -438,6 +438,42 @@ describe("transform and build as one action", () => {
     // A6 is Wasteland next to A5.
     expect(ok(state, { type: "transform", seat: 0, hex: "A6", to: "wasteland" })).toBe(false);
     expect(ok(state, { type: "transform", seat: 0, hex: "A4", to: "wasteland" })).toBe(true);
+  });
+});
+
+describe("command timing and shape", () => {
+  it("the Alchemists cannot trade after the game is over", () => {
+    const state = readyGame(["alchemists", "witches"], 3);
+    expect(ok({ ...state, activeSeat: 1 }, { type: "alchemist", seat: 0, direction: "vpToCoin" })).toBe(true);
+    expect(ok({ ...state, phase: "over" as const }, { type: "alchemist", seat: 0, direction: "vpToCoin" })).toBe(false);
+  });
+
+  it("legalCommands offers every pass card and every reachable terrain", () => {
+    const state = readyGame(["witches", "nomads"], 3);
+    const legal = legalCommands(state);
+    const cards = legal.filter((c) => c.type === "pass").map((c) => c.type === "pass" && c.card);
+    expect(cards.sort()).toEqual([...state.bonusRow].sort());
+    const terrains = new Set(legal.filter((c) => c.type === "transform").map((c) => c.type === "transform" && c.to));
+    expect(terrains.size).toBeGreaterThan(1);
+    for (const cmd of legal) expect(ok(state, cmd)).toBe(true);
+  });
+
+  it("legalCommands offers conversions to every unfinished seat in the final window", () => {
+    const state = readyGame(["witches", "nomads"], 3);
+    state.phase = "conversion";
+    state.players[1].workers = 2;
+    const legal = legalCommands(state);
+    expect(legal.filter((c) => c.type === "endTurn").map((c) => c.seat)).toEqual([0, 1]);
+    expect(legal).toContainEqual({ type: "convert", seat: 1, from: "worker", to: "coin" });
+  });
+
+  it("a priest is sent for 1, 2, or 3 steps only", () => {
+    const state = readyGame(["witches", "nomads"], 3);
+    state.players[state.activeSeat].priests = 2;
+    const seat = state.activeSeat;
+    expect(ok(state, { type: "sendPriest", seat, cult: "fire", steps: 9 as 3 })).toBe(false);
+    expect(ok(state, { type: "sendPriest", seat, cult: "fire", steps: 0 as 1 })).toBe(false);
+    expect(ok(state, { type: "sendPriest", seat, cult: "fire", steps: 3 })).toBe(true);
   });
 });
 

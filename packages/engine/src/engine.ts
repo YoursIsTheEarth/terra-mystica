@@ -155,13 +155,6 @@ function actor(state: GameState, seat: number) {
 }
 
 function check(state: GameState, cmd: Command) {
-  if (cmd.type === "alchemist") {
-    const player = state.players[cmd.seat];
-    if (player.faction !== "alchemists") throw new Error("not alchemists");
-    if (cmd.direction === "vpToCoin" && player.vp < 1) throw new Error("no vp");
-    if (cmd.direction === "coinToVp" && player.coins < 2) throw new Error("no coins");
-    return;
-  }
   if (cmd.type === "chooseFaction") {
     if (state.pending?.kind !== "faction" || state.pending.seat !== cmd.seat) throw new Error("not faction turn");
     if (state.players.some((p) => p.faction === cmd.faction)) throw new Error("faction taken");
@@ -212,6 +205,16 @@ function check(state: GameState, cmd: Command) {
     return;
   }
   if (state.pending) throw new Error("resolve pending first");
+  if (cmd.type === "alchemist") {
+    // The Alchemists may trade whenever they choose, including off turn, but not once the game is over.
+    const player = state.players[cmd.seat];
+    if (state.phase === "over") throw new Error("game over");
+    if (player?.faction !== "alchemists") throw new Error("not alchemists");
+    if (cmd.direction !== "vpToCoin" && cmd.direction !== "coinToVp") throw new Error("unknown trade");
+    if (cmd.direction === "vpToCoin" && player.vp < 1) throw new Error("no vp");
+    if (cmd.direction === "coinToVp" && player.coins < 2) throw new Error("no coins");
+    return;
+  }
   if (cmd.type === "convert" || cmd.type === "sacrifice" || cmd.type === "endTurn") {
     // In the manual final-conversion window every player who is not finished may convert, in any order.
     const converting = state.phase === "conversion" && state.players[cmd.seat] && !state.players[cmd.seat].passed;
@@ -282,6 +285,7 @@ function check(state: GameState, cmd: Command) {
     return;
   }
   if (cmd.type === "sendPriest") {
+    if (![1, 2, 3].includes(cmd.steps) || !Object.hasOwn(state.cultOrders, cmd.cult)) throw new Error("unknown cult space");
     if (player.priests < 1 && cmd.steps > 1) throw new Error("no priest");
     if (cmd.steps === 1 && player.priests < 1) throw new Error("no priest");
     if (cmd.steps > 1) {
@@ -1318,6 +1322,9 @@ function legalBridge(state: GameState, player: PlayerState, bridge: [string, str
   return state.hexes[bridge[0]]?.owner === player.seat || state.hexes[bridge[1]]?.owner === player.seat;
 }
 
+const CONVERSIONS = [["power", "priest"], ["power", "worker"], ["power", "coin"], ["priest", "worker"], ["worker", "coin"]] as const;
+
+/** Every legal command for every seat. Repeatable amounts (sacrifice) are listed once, for 1. */
 export function legalCommands(state: GameState): Command[] {
   const commands: Command[] = [];
   const tryAdd = (cmd: Command) => { if (validate(state, cmd).ok) commands.push(cmd); };
@@ -1341,39 +1348,41 @@ export function legalCommands(state: GameState): Command[] {
     for (const hex of Object.keys(state.hexes)) tryAdd({ type: "cultSpade", seat: state.pending.seat, hex });
     tryAdd({ type: "cultSpade", seat: state.pending.seat, hex: "" });
   } else if (state.phase === "conversion") {
-    const waiting = state.players.find((p) => !p.passed);
-    if (waiting) tryAdd({ type: "endTurn", seat: waiting.seat });
+    // Every player who has not finished may convert, in any order.
+    for (const { seat } of state.players) {
+      tryAdd({ type: "endTurn", seat });
+      for (const [from, to] of CONVERSIONS) tryAdd({ type: "convert", seat, from, to });
+      tryAdd({ type: "sacrifice", seat, amount: 1 });
+    }
   } else if (state.phase === "actions") {
     const seat = state.activeSeat;
     const player = state.players[seat];
-    const home = FACTIONS[player.faction!].home;
     const hexes = Object.keys(state.hexes);
-    const tile = Object.keys(state.townPool).find((id) => state.townPool[id] > 0);
+    const lands = CYCLE;
     if (state.actionDone) {
       tryAdd({ type: "endTurn", seat });
       for (const hex of state.dugHexes) tryAdd({ type: "build", seat, hex });
-      if (player.freeSpades > 0) for (const hex of hexes) tryAdd({ type: "transform", seat, hex, to: home });
+      if (player.freeSpades > 0) for (const hex of hexes) for (const to of lands) tryAdd({ type: "transform", seat, hex, to });
     }
-    tryAdd({ type: "pass", seat, card: state.round < 6 ? state.bonusRow.find((card) => card !== player.bonus) : undefined });
+    if (state.round < 6) for (const card of state.bonusRow) tryAdd({ type: "pass", seat, card });
+    else tryAdd({ type: "pass", seat });
     // Not actions: conversions, sacrifice, and the two free-timing faction abilities.
-    for (const [from, to] of [["power", "priest"], ["power", "worker"], ["power", "coin"], ["priest", "worker"], ["worker", "coin"]] as const) tryAdd({ type: "convert", seat, from, to });
+    for (const [from, to] of CONVERSIONS) tryAdd({ type: "convert", seat, from, to });
     tryAdd({ type: "sacrifice", seat, amount: 1 });
-    tryAdd({ type: "alchemist", seat, direction: "vpToCoin" });
-    tryAdd({ type: "alchemist", seat, direction: "coinToVp" });
-    if (player.faction === "mermaids" && tile) for (const river of hexes) tryAdd({ type: "special", seat, action: "mermaidTown", river, tile });
+    if (player.faction === "mermaids") for (const river of hexes) for (const tile of Object.keys(state.townPool)) tryAdd({ type: "special", seat, action: "mermaidTown", river, tile });
     if (!state.actionDone) {
       for (const hex of hexes) {
         tryAdd({ type: "build", seat, hex });
-        tryAdd({ type: "transform", seat, hex, to: home });
+        for (const to of lands) tryAdd({ type: "transform", seat, hex, to });
         for (const to of ["trading", "temple", "stronghold", "sanctuary"] as Building[]) tryAdd({ type: "upgrade", seat, hex, to });
         if (player.faction === "darklings") for (const priests of [1, 2, 3]) tryAdd({ type: "upgrade", seat, hex, to: "stronghold", priests });
         if (player.faction === "dwarves") {
           tryAdd({ type: "build", seat, hex, tunnel: true });
-          tryAdd({ type: "transform", seat, hex, to: home, tunnel: true });
+          for (const to of lands) tryAdd({ type: "transform", seat, hex, to, tunnel: true });
         }
         if (player.faction === "fakirs") {
           tryAdd({ type: "build", seat, hex, flight: true });
-          tryAdd({ type: "transform", seat, hex, to: home, flight: true });
+          for (const to of lands) tryAdd({ type: "transform", seat, hex, to, flight: true });
         }
         for (const action of ["sandstorm", "ride", "swarmlingsTrade"]) tryAdd({ type: "special", seat, action, hex });
       }
@@ -1395,6 +1404,12 @@ export function legalCommands(state: GameState): Command[] {
       }
       for (const action of Object.keys(POWER_COST)) tryAdd({ type: "powerAction", seat, action });
     }
+  }
+  // The Alchemists may trade at any time, including off turn.
+  for (const { seat, faction } of state.players) {
+    if (faction !== "alchemists") continue;
+    tryAdd({ type: "alchemist", seat, direction: "vpToCoin" });
+    tryAdd({ type: "alchemist", seat, direction: "coinToVp" });
   }
   return commands;
 }
