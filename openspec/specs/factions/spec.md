@@ -123,6 +123,16 @@ The engine SHALL enforce every faction ability in the faction data section, incl
 - **WHEN** Alchemists trade those 2 coins for 1 victory point
 - **THEN** the trade SHALL succeed
 
+#### Scenario: Halflings stronghold dwelling on a later hex
+- **GIVEN** Halflings build their stronghold and use the 3 spades on two hexes, the second of which becomes Plains
+- **WHEN** they build a dwelling on the second hex in the same action
+- **THEN** the dwelling SHALL be placed
+
+#### Scenario: Darklings ordination only with the stronghold
+- **GIVEN** Darklings built their stronghold in an earlier turn without converting workers
+- **WHEN** they try to convert workers into priests with the stronghold ability
+- **THEN** the conversion SHALL be rejected
+
 #### Scenario: Engineers build two bridges in one round
 - **GIVEN** Engineers have 4 workers and two legal bridge sites
 - **WHEN** they take the 2-worker bridge action twice in the same round
@@ -170,8 +180,8 @@ Abilities:
 - Auren: no starting ability. Stronghold: take 1 favor tile, then once per round advance 2 steps on one cult track.
 - Witches: +5 points per town. Stronghold: once per round, place a free dwelling on any empty Forest hex that was Forest at the start of the action, ignoring adjacency.
 - Alchemists: may exchange points and coins in either direction whenever they choose, including off turn. One point buys one coin; two coins buy one point. Stronghold: gain 12 power once, then 2 power for each spade actually used to terraform when `spadeReward` is `used`.
-- Darklings: pay 1 priest per spade and score 2 points for each such priest. Stronghold: once, convert up to 3 workers into priests.
-- Halflings: +1 point for each spade actually used to terraform when `spadeReward` is `used`. Stronghold: gain 3 spades at once, usable on several hexes, with at most one dwelling.
+- Darklings: pay 1 priest per spade and score 2 points for each such priest. Stronghold: at the moment it is built, convert up to 3 workers into priests. This cannot be done in a later turn.
+- Halflings: +1 point for each spade actually used to terraform when `spadeReward` is `used`. Stronghold: gain 3 spades at once, usable on several hexes, with at most one dwelling. The dwelling may go on any hex transformed with those spades.
 - Mermaids: may ignore one river hex when founding a town, placing the town tile on that river. The rulebook only says the player decides if and when to use this. Snellman towns.pm and commands.pm, and the BoardGameGeek FAQ, restrict it to the Mermaids' own turn and forbid a river that already touches one of their towns. After that town exists, the two sides count as connected for growing it. Stronghold: free shipping step and its points.
 - Swarmlings: +3 workers per town. Stronghold: once per round, upgrade a dwelling to a trading house for free.
 - Chaos Magicians: 2 favor tiles per temple or sanctuary. Stronghold: once per round, take two actions in a row. Either action MAY be passing.

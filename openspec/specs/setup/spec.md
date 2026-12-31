@@ -77,18 +77,26 @@ Starting victory points SHALL use the `current-rulebook` preset by default (p.6,
 - **THEN** every faction SHALL have 20 victory points
 
 ### Requirement: Fixed intro setup option
-The engine SHALL offer the fixed intro setup from rulebook p.4-5 and p.8. Factions SHALL be the recommended set for the player count. Starting dwellings SHALL use the pictured intro spaces. Starting victory points SHALL be 20. The variable main game SHALL remain the default. The intro data is not yet transcribed (open item in `docs/rules-questions.md`). Until it is, the engine SHALL reject the intro setup option.
-
-#### Scenario: Intro setup rejected until its data exists
-- **GIVEN** the intro dwelling hexes, scoring-tile order, and bonus-card sets are not in the specs
-- **WHEN** a game is created with the intro setup option
-- **THEN** the option SHALL be rejected with a reason
+The engine SHALL offer the fixed intro setup from rulebook p.4-6 as an option. Factions, starting dwellings, scoring tiles, and bonus cards SHALL be those in the intro setup data section. Starting victory points SHALL be 20. Play SHALL begin with the first bonus-card choice, last seat first. The variable main game SHALL remain the default.
 
 #### Scenario: Intro setup uses flat 20
-- **GIVEN** the intro data has been transcribed and a 4-player game uses the intro setup option
+- **GIVEN** a 4-player game with the intro setup option
 - **WHEN** setup finishes
 - **THEN** the factions SHALL be Witches, Nomads, Halflings, and Mermaids
 - **AND** every faction SHALL start at 20 victory points
+
+#### Scenario: Intro dwellings are placed
+- **GIVEN** a 4-player game with the intro setup option
+- **WHEN** the game is created
+- **THEN** Witches SHALL have dwellings on E9 and F4, and Nomads on D3, E8, and I7
+- **AND** Halflings SHALL have dwellings on E6 and F5, and Mermaids on D5 and E4
+- **AND** no player SHALL be asked to place a dwelling
+
+#### Scenario: Intro scoring tiles and bonus cards
+- **GIVEN** a 2-player game with the intro setup option
+- **WHEN** the game is created
+- **THEN** the scoring tiles for rounds 1 to 6 SHALL be SCORE5, SCORE7, SCORE1, SCORE6, SCORE4, and SCORE8
+- **AND** the bonus cards SHALL be BON1, BON3, BON4, BON5, and BON6
 
 ### Requirement: Two-player printed rules
 A 2-player game SHALL use the printed rules only. The engine SHALL NOT add dummy cult markers.
@@ -97,3 +105,16 @@ A 2-player game SHALL use the printed rules only. The engine SHALL NOT add dummy
 - **GIVEN** a 2-player game
 - **WHEN** cult markers are placed
 - **THEN** only the two player markers SHALL be on each cult track
+
+## Intro setup data
+
+Transcribed from the board diagrams on pages 5 and 6 of the Feuerland English rulebook. Seats follow the faction order listed. Every hex is that faction's home terrain on the base map.
+
+| Players | Factions and starting dwellings | Bonus cards |
+| --- | --- | --- |
+| 2 | Witches C3, F4; Nomads E8, F3, I7 | BON1, BON3, BON4, BON5, BON6 |
+| 3 | Witches E9, F4; Nomads F3, G4, I7; Alchemists E5, G5 | BON1, BON3, BON4, BON5, BON6, BON8 |
+| 4 | Witches E9, F4; Nomads D3, E8, I7; Halflings E6, F5; Mermaids D5, E4 | BON1, BON2, BON3, BON4, BON5, BON6, BON8 |
+| 5 | Witches C3, E9; Nomads A5, D3, I7; Halflings E6, F5; Mermaids E4, H4; Giants D4, D7 | BON1, BON2, BON3, BON4, BON5, BON6, BON8, BON9 |
+
+Scoring tiles, rounds 1 to 6: SCORE5, SCORE7, SCORE1, SCORE6, SCORE4, SCORE8. The diagram covers the cult-bonus half of the round 6 tile. It is a trading-house tile, and SCORE6 is already in round 4, so it is SCORE8.
