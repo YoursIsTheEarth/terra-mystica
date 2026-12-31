@@ -15,7 +15,7 @@ On a turn, a player SHALL take exactly one of: transform and build, advance ship
 - **THEN** the second build SHALL be rejected
 
 ### Requirement: Transform and build
-The player MAY transform one reachable empty hex, and MAY then build a dwelling on that hex if it is home terrain. The player MAY also build on a reachable empty home hex without transforming. All transforms in the action SHALL finish before any dwelling is placed.
+The player MAY transform one reachable empty hex, and MAY then build a dwelling on that hex if it is home terrain. The player MAY also build on a reachable empty home hex without transforming. Leftover free spades MAY transform further hexes as the shipping-and-spades spec allows. The action SHALL place at most one dwelling. All transforms in the action SHALL finish before any dwelling is placed.
 
 #### Scenario: Build without transform
 - **GIVEN** an empty reachable home-terrain hex
@@ -39,7 +39,12 @@ An upgrade SHALL replace one owned structure with the next legal structure on th
 - **THEN** Witches' Ride SHALL become available
 
 ### Requirement: Special actions
-A special action SHALL be free, usable once per round, and legal only if its effect can be carried out. After use it SHALL be marked spent until cleanup. Power actions MAY be taken even if the resource cannot be gained; special actions SHALL NOT.
+A special action SHALL be free, usable once per round, and legal only if its effect can be carried out. After use it SHALL be marked spent until cleanup. Power actions MAY be taken even if the resource cannot be gained; special actions SHALL NOT. The Engineers' bridge action is a special action with two exceptions: it SHALL cost 2 workers, and it MAY be taken any number of times per round, one bridge per turn. It SHALL NOT be marked spent.
+
+#### Scenario: Engineers bridge is a paid, repeatable special action
+- **GIVEN** Engineers took the 2-worker bridge action on an earlier turn this round and have 2 workers and a legal bridge site
+- **WHEN** they take the bridge action again as their action for this turn
+- **THEN** the bridge SHALL be built for 2 workers
 
 #### Scenario: Spade bonus card requires a legal transform
 - **GIVEN** a player holds the free-spade bonus card but has no reachable hex that can be transformed

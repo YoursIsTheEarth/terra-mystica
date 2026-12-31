@@ -81,10 +81,11 @@ Art must be original or openly licensed. Use flat terrain colors, simple structu
 
 ## Milestone plan
 
-1. Engine and tests. Implement the pure TypeScript engine against these specs. Cover setup, every action, leeching, towns, cults, faction abilities, and final scoring with scenario tests.
-2. GUI. Build the table client against a local server. Verify a full hot-seat or multi-browser game on desktop.
-3. Containers and Tailscale. Add the Dockerfile, compose file, volume, health check, and tailnet-only bind. Confirm the game is unreachable off the tailnet.
-4. Art polish. Replace placeholder glyphs with original table art, improve readability, and only then consider a mobile layout pass.
+1. Rules specs. This milestone. It stops at specs and this proposal.
+2. Engine and tests. Implement the pure TypeScript engine against these specs. Cover setup, every action, leeching, towns, cults, faction abilities, and final scoring with scenario tests.
+3. GUI. Build the table client against a local server. Verify a full hot-seat or multi-browser game on desktop.
+4. Containers and Tailscale. Add the Dockerfile, compose file, volume, health check, and tailnet-only bind. Confirm the game is unreachable off the tailnet.
+5. Art polish. Replace placeholder glyphs with original table art, improve readability, and only then consider a mobile layout pass.
 
 ## Reasons for these choices
 

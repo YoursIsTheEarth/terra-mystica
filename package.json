@@ -1,0 +1,17 @@
+{
+  "name": "terra-mystica",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "lint": "npm run lint -w @terra-mystica/engine",
+    "typecheck": "npm run typecheck -w @terra-mystica/engine",
+    "test": "npm run test -w @terra-mystica/engine"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "typescript-eslint": "^8.79.0"
+  }
+}

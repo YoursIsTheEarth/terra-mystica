@@ -37,7 +37,7 @@ The engine SHALL load every hex terrain from the map data section, which matches
 - **AND** I12 SHALL be Wasteland
 
 ### Requirement: Direct adjacency
-Two land hexes SHALL be directly adjacent if they share an edge, or if a bridge joins them. Direct adjacency SHALL govern power leeching, cheap trading-house upgrades, and towns. A2 and r0 share an edge, but a river is never a structure hex.
+Two land hexes SHALL be directly adjacent if they share an edge, or if a bridge joins them. Direct adjacency SHALL govern power leeching, cheap trading-house upgrades, and towns. Nomads' Sandstorm is the one exception: it SHALL reach only hexes that share an edge with a Nomads structure, and a bridge SHALL NOT count. A2 and r0 share an edge, but a river is never a structure hex.
 
 #### Scenario: Edge adjacency
 - **GIVEN** the loaded base map
@@ -48,6 +48,11 @@ Two land hexes SHALL be directly adjacent if they share an edge, or if a bridge 
 - **GIVEN** a bridge built on the B1-D1 slot
 - **WHEN** adjacency is evaluated
 - **THEN** B1 and D1 SHALL be directly adjacent
+
+#### Scenario: Sandstorm does not cross a bridge
+- **GIVEN** Nomads have a stronghold, a structure on B1, and a bridge on B1-D1
+- **WHEN** they try to use Sandstorm on D1
+- **THEN** the action SHALL be rejected
 
 ### Requirement: Bridge slots
 A bridge SHALL be legal only on a slot listed in the map data section. Those slots are the ones produced by the snellman `setup_valid_bridges` rule on this map.
@@ -87,7 +92,7 @@ The cycle SHALL be Plains, Swamp, Lakes, Forest, Mountains, Wasteland, Desert, t
 - **THEN** the cost SHALL be 1 spade
 
 #### Scenario: Two steps cost 2
-- **GIVEN** a Forest faction and a Lakes hex
+- **GIVEN** a Forest faction and a Swamp hex
 - **WHEN** the faction transforms that hex to Forest
 - **THEN** the cost SHALL be 2 spades
 

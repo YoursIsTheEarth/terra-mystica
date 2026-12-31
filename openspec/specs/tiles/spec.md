@@ -71,7 +71,7 @@ Examples:
 - **THEN** the player SHALL receive those 2 coins
 
 ### Requirement: Scoring tiles
-The default game SHALL use the 8 base scoring tiles below. The temple scoring tile SHALL be an optional module, off by default. Cult bonuses SHALL pay as many times as the requirement is met. Positions SHALL NOT be spent. Round 6 pays the action-phase half only.
+The default game SHALL use the 8 base scoring tiles below. The temple scoring tile SHALL be an optional module, off by default. Cult bonuses SHALL pay as many times as the requirement is met. Positions SHALL NOT be spent. SCORE1 counts spades according to config flag `spadeReward` in the edge-cases spec. Round 6 pays the action-phase half only.
 
 #### Scenario Outline: Each scoring tile
 - **GIVEN** scoring tile `<id>` is the current round tile

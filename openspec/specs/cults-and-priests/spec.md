@@ -33,7 +33,8 @@ Each cult SHALL have four order spaces: one advances 3 steps and three advance 2
 #### Scenario: One-step return
 - **GIVEN** a player has a priest
 - **WHEN** the player advances 1 step on Water and returns the priest to supply
-- **THEN** Water SHALL increase by 1 and the priest SHALL remain available
+- **THEN** Water SHALL increase by 1 and the player SHALL have one priest fewer in hand
+- **AND** that priest SHALL be back in the player's supply, where later priest income can grant it again
 
 ### Requirement: Space 10 needs a key
 A player SHALL need one unused town key to enter space 10 of a cult. Only one player SHALL occupy space 10 of a given cult. A player MAY send a priest to an order even if the full advance cannot be taken.

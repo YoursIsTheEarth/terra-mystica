@@ -2,7 +2,7 @@
 
 A networked multiplayer table for the Terra Mystica base game. The rules engine is authoritative on the server. Players connect over a private Tailscale network. The interface is meant to feel like sitting at the physical board: map, faction boards, pieces, cult tracks, and resources, with mouse and keyboard first and a layout that can later support phones.
 
-Milestone 1 is the rules specs. Milestone 2 adds the rules engine and tests.
+Milestone 1 is the rules specs. Milestone 2 adds the pure TypeScript rules engine in `packages/engine`. Run `npm install`, then `npm test`.
 
 ## Disclaimer
 
@@ -27,4 +27,4 @@ This is an unofficial fan implementation. It is not affiliated with, endorsed by
 - [Edge cases](openspec/specs/edge-cases/spec.md)
 - [Architecture proposal](docs/architecture.md)
 - [Sources](docs/sources.md)
-- [Open rules questions](docs/rules-questions.md)
+- [Rules decisions and open items](docs/rules-questions.md)

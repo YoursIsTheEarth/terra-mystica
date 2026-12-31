@@ -54,7 +54,7 @@ Only power in bowl III, plus power moved to bowl III by sacrificing from bowl II
 
 #### Scenario: Bowl II pair becomes one coin
 - **GIVEN** a player ends with 2 power in bowl II and 0 in bowl III
-- **WHEN** the player sacrifices during final scoring
+- **WHEN** that power is sacrificed during final scoring
 - **THEN** 1 token SHALL be removed and 1 token SHALL reach bowl III and convert to 1 coin
 
 ### Requirement: Tie splits
@@ -77,14 +77,19 @@ If players tie for a scoring place, they SHALL share the points of the tied plac
 - **THEN** both SHALL be winners
 
 ### Requirement: Final conversion window
-Config flag `finalConversion` SHALL be `auto` by default, or `manual`. In `auto`, leftovers SHALL be converted greedily (rulebook p.16). In `manual`, players MAY convert resources and MAY sacrifice power. They SHALL NOT take ordinary actions.
+Config flag `finalConversion` SHALL be `auto` by default, or `manual`. In `auto`, leftovers SHALL be converted greedily (rulebook p.16), including every bowl II sacrifice that yields a coin, with no player choice. In `manual`, players MAY convert resources and MAY sacrifice power. They SHALL NOT take ordinary actions.
 
 #### Scenario: Auto conversion is the default
 - **GIVEN** a finished game with default config and leftover workers
 - **WHEN** final scoring runs
 - **THEN** those workers SHALL be converted to coins without a player choice
 
-#### Scenario: Sacrifice during final scoring
-- **GIVEN** final scoring has begun and a player has tokens in bowl II
+#### Scenario: Auto conversion sacrifices bowl II
+- **GIVEN** a finished game with default config and a player with bowls 0 / 4 / 0
+- **WHEN** final scoring runs
+- **THEN** 2 tokens SHALL be removed, 2 SHALL reach bowl III, and the player SHALL gain 2 coins without a player choice
+
+#### Scenario: Manual sacrifice during final scoring
+- **GIVEN** `finalConversion` is `manual`, final scoring has begun, and a player has tokens in bowl II
 - **WHEN** that player sacrifices power to reach a conversion
 - **THEN** the sacrifice SHALL be allowed
