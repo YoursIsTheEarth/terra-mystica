@@ -3,24 +3,34 @@ import { apply, createGame, defaultConfig, legalCommands, replay } from "../src/
 import { createRng } from "../src/rng.js";
 
 describe("fuzz", () => {
-  it("finishes random legal games and replay matches", () => {
-    for (let seed = 1; seed <= 8; seed++) {
-      const config = defaultConfig(2, seed);
+  it("finishes 200 seeded games across 2-5 players and replay matches", () => {
+    const stats = { games: 0, finished: 0, replayed: 0, steps: 0, byPlayers: { 2: 0, 3: 0, 4: 0, 5: 0 } as Record<number, number> };
+    for (let seed = 1; seed <= 200; seed++) {
+      const playerCount = 2 + (seed % 4);
+      const config = defaultConfig(playerCount, seed);
       let state = createGame(config);
       const events = [];
-      const rng = createRng(seed + 100);
+      const rng = createRng(seed + 1000);
       let steps = 0;
-      while (state.phase !== "over" && steps < 400) {
+      while (state.phase !== "over" && steps < 800) {
         const legal = legalCommands(state);
-        expect(legal.length).toBeGreaterThan(0);
+        if (!legal.length) break;
         const cmd = legal[Math.floor(rng.next() * legal.length)];
         const result = apply(state, cmd);
         state = result.state;
         events.push(...result.events);
         steps++;
       }
+      stats.games++;
+      stats.steps += steps;
+      stats.byPlayers[playerCount]++;
+      if (state.phase === "over") stats.finished++;
+      if (state.phase === "over" && JSON.stringify(replay(config, events)) === JSON.stringify(state)) stats.replayed++;
       expect(state.phase).toBe("over");
       expect(replay(config, events)).toEqual(state);
     }
-  });
+    expect(stats.finished).toBe(200);
+    expect(stats.replayed).toBe(200);
+    expect(stats.byPlayers).toEqual({ 2: 50, 3: 50, 4: 50, 5: 50 });
+  }, 300000);
 });

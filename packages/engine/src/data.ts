@@ -63,3 +63,7 @@ export const SCORE_TILES = ["SCORE1", "SCORE2", "SCORE3", "SCORE4", "SCORE5", "S
 export const BONUS_CARDS = ["BON1", "BON2", "BON3", "BON4", "BON5", "BON6", "BON7", "BON8", "BON9"] as const;
 export const FAVOR_TILES = ["FAV1", "FAV2", "FAV3", "FAV4", "FAV5", "FAV6", "FAV7", "FAV8", "FAV9", "FAV10", "FAV11", "FAV12"] as const;
 export const TOWN_TILES = ["coins", "workers", "priest", "power", "cults"] as const;
+export const PROMO_TOWNS = ["TW6", "TW7", "TW8"] as const;
+
+/** TODO: intro dwelling hexes, scoring-tile order, and bonus-card sets are only in the rulebook diagrams (p.5-6). No snellman or other open source transcribed them. */
+export const INTRO_HEXES: Record<number, Record<string, string[]>> | null = null;

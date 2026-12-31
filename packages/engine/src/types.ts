@@ -33,28 +33,33 @@ export interface PlayerState {
   bridges: Array<[string, string]>;
   stronghold: boolean;
   sanctuary: boolean;
+  used: Record<string, boolean>;
+  riverTowns: string[];
+  freeSpades: number;
 }
 
 export interface HexState {
   terrain: Terrain;
   owner: number | null;
   building: Building | null;
+  town: number | null;
 }
 
 export type Pending =
   | { kind: "faction"; seat: number }
   | { kind: "dwelling"; seat: number; remaining: number }
   | { kind: "bonus"; seat: number }
-  | { kind: "leech"; queue: Array<{ seat: number; power: number }>; builder: number }
+  | { kind: "leech"; queue: Array<{ seat: number; power: number }>; builder: number; accepted: boolean; favors: number }
   | { kind: "favor"; seat: number; left: number }
   | { kind: "town"; seat: number }
   | { kind: "cultist"; seat: number }
+  | { kind: "cultBonus"; seat: number; spades: number }
   | null;
 
 export interface GameState {
   config: GameConfig;
   round: number;
-  phase: "setup" | "income" | "actions" | "over";
+  phase: "setup" | "income" | "actions" | "cleanup" | "over";
   startSeat: number;
   activeSeat: number;
   players: PlayerState[];
@@ -65,9 +70,13 @@ export interface GameState {
   favorPool: Record<string, number>;
   townPool: Record<string, number>;
   powerActions: Record<string, boolean>;
+  cultOrders: Record<Cult, boolean[]>;
   pending: Pending;
   dwellingsPlaced: number[];
   setupPass: number;
+  actionDone: boolean;
+  chaosExtra: boolean;
+  cult10: Record<Cult, number | null>;
 }
 
 export type Command =
@@ -75,24 +84,25 @@ export type Command =
   | { type: "placeDwelling"; seat: number; hex: string }
   | { type: "chooseBonus"; seat: number; card: string }
   | { type: "build"; seat: number; hex: string }
-  | { type: "transform"; seat: number; hex: string; to: Terrain }
+  | { type: "transform"; seat: number; hex: string; to: Terrain; tunnel?: boolean; flight?: boolean }
   | { type: "upgrade"; seat: number; hex: string; to: Building }
   | { type: "advanceShipping"; seat: number }
   | { type: "improveDig"; seat: number }
   | { type: "sendPriest"; seat: number; cult: Cult; steps: 1 | 2 | 3 }
   | { type: "powerAction"; seat: number; action: string; hex?: string; bridge?: [string, string] }
+  | { type: "special"; seat: number; action: string; hex?: string; cult?: Cult; bridge?: [string, string]; river?: string; tile?: string }
   | { type: "pass"; seat: number; card?: string }
   | { type: "leech"; seat: number; accept: boolean }
   | { type: "chooseFavor"; seat: number; tile: string }
   | { type: "chooseTown"; seat: number; tile: string }
+  | { type: "cultist"; seat: number; cult?: Cult }
+  | { type: "cultSpade"; seat: number; hex: string }
   | { type: "convert"; seat: number; from: "power" | "priest" | "worker"; to: "priest" | "worker" | "coin" }
-  | { type: "alchemist"; seat: number; direction: "vpToCoin" | "coinToVp" };
+  | { type: "sacrifice"; seat: number; amount: number }
+  | { type: "alchemist"; seat: number; direction: "vpToCoin" | "coinToVp" }
+  | { type: "endTurn"; seat: number };
 
 export interface GameEvent {
   type: string;
   detail: Record<string, unknown>;
-}
-
-export interface SetupInput {
-  config: GameConfig;
 }
