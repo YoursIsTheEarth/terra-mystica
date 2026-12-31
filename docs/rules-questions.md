@@ -55,6 +55,6 @@ Decision needed: none if the engine tracks types and remaining copies. Confirm t
 
 ## 9. Unused Halfling and Alchemist spades
 
-The current rulebook awards Halfling points and, after the stronghold, Alchemist power for each spade gained. The BoardGameGeek FAQ says an unused spade does not pay. Specs currently follow the audit reading: count every spade gained by any means.
+The specs pay Halfling points and post-stronghold Alchemist power when a spade is gained. The rulebook awards those rewards for each spade received, regardless of source. Snellman scores the gain and forces leftover spades into a transform step. A BoardGameGeek FAQ line says an unused spade does not pay. That FAQ claim is unverified here and is not treated as fact.
 
-Decision needed: confirm whether an unused free spade still pays.
+Decision needed: none unless a primary source is found that contradicts payment on gain.

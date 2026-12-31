@@ -20,12 +20,14 @@ A town SHALL be founded automatically when at least 4 of a player's structures a
 - **THEN** a town SHALL be founded
 
 #### Scenario: Bridge completes a town
-- **GIVEN** a player has 3 directly adjacent structures on one side of a river and 1 structure on the far side, total power at least 7
-- **WHEN** that player builds a bridge joining those groups
-- **THEN** a town SHALL be founded
+- **GIVEN** a player has a trading house on A1, a trading house on A2, a dwelling on B1, and a trading house on D1
+- **AND** A1, A2, and B1 are directly adjacent, D1 is not directly adjacent to them, and no bridge is on B1-D1
+- **WHEN** that player builds a bridge on B1-D1
+- **THEN** the four structures SHALL have power 2+2+1+2 = 7
+- **AND** a town SHALL be founded
 
 ### Requirement: Town tiles can run out
-The base game has 10 town tiles. If a town would be founded and no town tile remains, the town SHALL NOT be founded and no key SHALL be granted. The printed rulebook caps towns at the number of town tiles.
+The base game has 10 town tiles. If no town tile remains, a new town SHALL NOT be founded and no key SHALL be granted. Snellman founds a town only while a tile remains. A 2013 publisher ruling says no town forms if no tile can be taken.
 
 #### Scenario: Eleventh town blocked
 - **GIVEN** all 10 base town tiles have been taken
@@ -42,12 +44,13 @@ Every structure directly adjacent to the founding group SHALL join that town. A 
 - **AND** no new town tile SHALL be taken
 
 ### Requirement: Mermaids river skip
-Mermaids MAY ignore one river hex when founding a town, and SHALL place the town tile on that river. The river SHALL still count as river for other adjacency. The BoardGameGeek FAQ, citing designer answers, says Mermaids found such a town only on their own turn and SHALL NOT use a river that already touches one of their existing towns.
+Mermaids MAY ignore one river hex when founding a town, and SHALL place the town tile on that river. The river SHALL still count as river for other adjacency. Founding SHALL happen only on the Mermaids' turn, and SHALL NOT use a river that already touches one of their towns. After that town exists, the two sides SHALL count as connected for growing it.
 
 #### Scenario: Mermaid town across a river
 - **GIVEN** Mermaids have structures on both sides of one river hex and the groups together meet town rules if the river is ignored
 - **WHEN** Mermaids choose to found that town on their turn
 - **THEN** a town SHALL be founded and the town tile SHALL sit on the river hex
+- **AND** a later Mermaid structure built next to either side SHALL join that same town
 
 ### Requirement: Keys
 Each founded town that receives a town tile SHALL grant one key. Each key SHALL allow one cult marker to enter space 10.
@@ -56,3 +59,9 @@ Each founded town that receives a town tile SHALL grant one key. Each key SHALL 
 - **GIVEN** a player founds a first town while on Earth 9
 - **WHEN** the player then advances Earth by 1
 - **THEN** the marker MAY move to 10 if no other player already holds Earth 10
+
+## Source notes
+
+- Town cap: snellman `towns.pm` lines 77-83 found a town only while a town tile remains. RulesPal relays a 2013 publisher ruling: if no town tile can be taken, no town is formed. https://www.rulespal.com/terra-mystica/faq/town-tile-repeat-none-left
+- Mermaid limits: the rulebook says only that the Mermaids decide if and when to skip a river. Snellman `towns.pm` lines 89-96 and `commands.pm` lines 1283-1288, plus the BoardGameGeek FAQ, limit the founding to the Mermaids' turn and reject a river that already touches one of their towns.
+- Mermaid growth: snellman `map.pm` lines 281-282 treat the skipped river as adjacency for the Mermaids' own buildings.

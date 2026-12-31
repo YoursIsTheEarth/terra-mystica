@@ -41,7 +41,7 @@ The start player SHALL choose a faction first. Other players SHALL choose in clo
 - **THEN** A SHALL pick first, then B, then C
 
 ### Requirement: Starting dwellings
-Most factions place two opening dwellings on empty home terrain. The first placement round proceeds clockwise from the start player. The second placement round proceeds counterclockwise from the last player. Nomads then place one extra dwelling. Chaos Magicians place their single dwelling after every other opening dwelling.
+Most factions SHALL place two opening dwellings on empty home terrain. The first placement SHALL proceed clockwise from the start player. The second placement SHALL proceed counterclockwise from the last player. Nomads SHALL place their third dwelling after every second dwelling. Chaos Magicians SHALL place their single dwelling after every other opening dwelling.
 
 #### Scenario: Chaos Magicians place last
 - **GIVEN** Nomads and Chaos Magicians are both in the game

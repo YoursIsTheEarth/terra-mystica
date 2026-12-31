@@ -33,6 +33,7 @@ Used only to cross-check public facts such as favor-tile effects and cult order 
 - The Ludarium faction overview: https://theludarium.com/academy/terra-mystica/terra-mystica-factions-guide/
 - Faction-board cost cross-check, including Swarmlings 3 workers and 8 coins and Engineers 1 worker and 4 coins: https://soumendra.io/blog/terra-mystica/
 - Town-tile exhaustion summary: https://www.rulespal.com/terra-mystica/faq/town-tile-repeat-none-left
+- Snellman town, map, command, resource, and action sources used for town caps, Mermaid river towns, and spade gains: https://github.com/jsnell/terra-mystica
 - UltraBoardGames rules reprint: https://ultraboardgames.com/terra-mystica/game-rules.php
 
 ## What was not used

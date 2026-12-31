@@ -47,7 +47,7 @@ Dwarves and Fakirs SHALL use tunneling or carpet flight only if the target is no
 - **THEN** the flight SHALL be rejected
 
 ### Requirement: Spade rewards from any source
-Halflings SHALL score 1 point for each spade gained by any means, including bought spades, power-action spades, bonus-card spades, cult-bonus spades, and stronghold spades. After their stronghold, Alchemists SHALL gain 2 power for each spade gained by any means. Giants who receive a single cult-bonus spade SHALL forfeit that spade; that forfeit rule is separate from the Halfling and Alchemist rewards.
+Halflings SHALL score 1 point, and post-stronghold Alchemists SHALL gain 2 power, for each spade gained by any means, paid when the spade is gained. The rulebook awards these for each spade received. Snellman scores the gain and forces leftover spades into a transform. Giants still forfeit a single cult-bonus spade.
 
 #### Scenario: Cult-bonus spade counts
 - **GIVEN** Halflings receive 2 spades from a cult bonus and place both
@@ -64,6 +64,10 @@ Halflings SHALL score 1 point for each spade gained by any means, including boug
 - **WHEN** the bonus resolves
 - **THEN** the spade SHALL be lost and no hex SHALL change
 
+## Source notes
+
+Halfling and Alchemist spade rewards are paid when the spade is gained. The rulebook faction appendix awards them for each spade received, regardless of source. Snellman `resources.pm` lines 389-392 score that gain. Snellman `acting.pm` lines 607-613 force leftover spades into a transform step.
+
 ### Requirement: Favor and town timing
 If taking a favor tile founds a town, the key SHALL arrive in time to use that tile's cult steps to enter space 10. Chaos Magicians MAY choose the order of their two favor tiles. Power leech decisions SHALL finish before the active player chooses favor or town tiles.
 
@@ -73,7 +77,7 @@ If taking a favor tile founds a town, the key SHALL arrive in time to use that t
 - **THEN** the new key MAY be used to enter Fire 10
 
 ### Requirement: Resource conversion limits
-Players SHALL convert ordinary resources only on their own turn, or during final scoring. They SHALL NOT convert in the middle of an action or on another player's turn to catch overflow power. This limit is the BoardGameGeek FAQ conversion ruling. Alchemists' point and coin trades are exempt and MAY happen at any time.
+Players SHALL convert ordinary resources only on their own turn, before or after the action, or during final scoring. Rulebook page 13 allows conversions anytime during that player's turn, before or after the action. They SHALL NOT convert in the middle of an action or on another player's turn. Alchemists' point and coin trades are exempt and MAY happen at any time.
 
 #### Scenario: No conversion on another player's turn
 - **GIVEN** player A is resolving a build

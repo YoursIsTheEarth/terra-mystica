@@ -28,7 +28,7 @@ Terra Mystica is almost entirely open information after setup. Hidden informatio
 
 The engine must be deterministic. Random setup uses a stored seed. Replaying the seed and the event log must reproduce the same state. Illegal commands are rejected with a reason and do not change state. The engine never trusts a client-computed cost, adjacency, or score.
 
-Pending reactions are part of state. After a build or upgrade, the engine waits for each eligible opponent, in current turn order, to accept or refuse power. Only then does the active player finish follow-up choices such as a favor tile. That matches the official timing, including the BoardGameGeek FAQ note that snellman's moderator sometimes reorders those steps for speed.
+Pending reactions are part of state. After a build or upgrade, the engine waits for each eligible opponent, clockwise from the active player's left, to accept or refuse power. Only then does the active player finish follow-up choices such as a favor tile. That matches the official timing, including the BoardGameGeek FAQ note that snellman's moderator sometimes reorders those steps for speed.
 
 ### Event log and replay
 
