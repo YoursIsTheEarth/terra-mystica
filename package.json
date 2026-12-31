@@ -5,9 +5,10 @@
     "packages/*"
   ],
   "scripts": {
-    "lint": "npm run lint -w @terra-mystica/engine",
-    "typecheck": "npm run typecheck -w @terra-mystica/engine",
-    "test": "npm run test -w @terra-mystica/engine"
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "dev": "npm run dev -w @terra-mystica/server & npm run dev -w @terra-mystica/client & wait"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
