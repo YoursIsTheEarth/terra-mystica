@@ -39,12 +39,18 @@ Opponents SHALL finish leech decisions before Cultists choose a cult step. If ev
 - **THEN** Cultists SHALL gain 1 power and SHALL NOT gain a cult step
 
 ### Requirement: Tunnel and flight only when needed
-Dwarves and Fakirs SHALL use tunneling or carpet flight only if the target is not already reachable. They SHALL use it at most once per transform-and-build. They SHALL NOT use it for cult-bonus spades.
+Dwarves and Fakirs SHALL use tunneling or carpet flight only if the target is not already reachable. They SHALL use it at most once per transform-and-build. Each use SHALL award 4 victory points; the points are a reward, not a cost. They SHALL NOT use it for cult-bonus spades.
 
 #### Scenario: Flight refused when already adjacent
 - **GIVEN** Fakirs can already reach a hex from a neighboring dwelling
-- **WHEN** they try to carpet-fly to that hex for 4 points
+- **WHEN** they try to carpet-fly to that hex to gain 4 points
 - **THEN** the flight SHALL be rejected
+
+#### Scenario: Tunneling awards points
+- **GIVEN** Dwarves without a stronghold and a hex that is reachable only by skipping one hex
+- **WHEN** they tunnel to that hex in a transform-and-build
+- **THEN** they SHALL pay 2 workers on top of the usual costs
+- **AND** they SHALL gain 4 victory points
 
 ### Requirement: Spade rewards for used spades
 Config flag `spadeReward` SHALL be `used` by default, or `gained`. With `used`, Halflings SHALL score 1 point, and post-stronghold Alchemists SHALL gain 2 power, only for a spade actually used to terraform. An unused spade SHALL NOT pay. The spade scoring tile SHALL follow the same flag: with `used`, it SHALL award its 2 points only for a spade actually used to terraform, and with `gained`, for each spade received. Giants still forfeit a single cult-bonus spade.

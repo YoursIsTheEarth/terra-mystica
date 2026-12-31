@@ -177,8 +177,8 @@ Abilities:
 - Chaos Magicians: 2 favor tiles per temple or sanctuary. Stronghold: once per round, take two actions in a row. Either action MAY be passing.
 - Giants: always pay 2 spades to change a hex to Wasteland. A single cult-bonus spade is forfeited. Stronghold: once per round, 2 free spades to turn one reachable hex into Wasteland and optionally build.
 - Cultists: if at least one opponent takes power from their build or upgrade, advance 1 cult step; if every eligible opponent refuses, gain 1 power; if nobody could take power, gain nothing.
-- Fakirs: carpet flight skips 1 hex for 1 priest and 4 points, only when needed. Stronghold: skip up to 2 hexes. Area scoring treats carpet-reachable structures as connected, with no priest cost.
+- Fakirs: carpet flight skips 1 hex, only when needed. It costs 1 priest and awards 4 victory points. Stronghold: skip up to 2 hexes. Area scoring treats carpet-reachable structures as connected, with no priest cost.
 - Nomads: third starting dwelling. Stronghold: once per round, turn a land hex that shares an edge with one of their structures into Desert. This is not a spade. Bridges and shipping do not extend it, so this is narrower than direct adjacency in the map spec.
 - Engineers: bridge action for 2 workers, any number of times per round, up to 3 bridges. Stronghold: when passing, 3 points per bridge joining two of their structures.
-- Dwarves: tunneling skips 1 hex for 2 workers and 4 points, only when needed. Stronghold: tunneling costs 1 worker. Area scoring treats tunnel-reachable structures as connected, with no worker cost.
+- Dwarves: tunneling skips 1 hex, only when needed. It costs 2 workers and awards 4 victory points. Stronghold: tunneling costs 1 worker. Area scoring treats tunnel-reachable structures as connected, with no worker cost.
 
