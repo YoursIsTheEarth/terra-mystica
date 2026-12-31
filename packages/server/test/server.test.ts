@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
+import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import type { ClientMessage, CreateGameRequest, CreateGameResponse, ServerMessage } from "@terra-mystica/protocol";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -45,6 +46,11 @@ class Client {
 
   send(message: ClientMessage) {
     this.#socket.send(JSON.stringify(message));
+  }
+
+  async any(): Promise<ServerMessage> {
+    while (!this.#inbox.length) await new Promise<void>((resolve) => { this.#wake = resolve; });
+    return this.#inbox.shift()!;
   }
 
   async next<T extends ServerMessage["type"]>(type: T): Promise<Extract<ServerMessage, { type: T }>> {
@@ -151,6 +157,40 @@ describe("websocket", () => {
     await start();
     const { view } = await new Client({ type: "join", gameId, tokens: [seatTokens[1]] }).next("welcome");
     expect(view).toEqual(toB.view);
+  });
+
+  it("stays up through hostile messages and a damaged save", async () => {
+    const good = await create({ playerCount: 2 });
+    const broken = await create({ playerCount: 2 });
+    const db = new DatabaseSync(join(dir, "games.sqlite"));
+    db.prepare("UPDATE games SET snapshot = ? WHERE id = ?").run("{not json", broken.gameId);
+    db.close();
+
+    const damaged = new Client({ type: "join", gameId: broken.gameId, tokens: broken.seatTokens });
+    expect(await damaged.next("reject")).toEqual({ type: "reject", reason: "saved game is damaged" });
+    await damaged.closed;
+
+    const raw = ["", "null", "[]", "{", "\u0000", '{"type":"join"}', '{"type":"join","gameId":"\u0000","tokens":[""]}',
+      '{"type":"command","clientSeq":1}', '{"type":"command","clientSeq":1,"command":{"type":"pass","seat":{}}}',
+      '{"type":"join","gameId":"__proto__","tokens":["x"]}'];
+    for (const text of raw) {
+      const socket = new WebSocket(`ws://${host}/ws`);
+      await new Promise((resolve) => socket.on("open", resolve));
+      socket.send(text);
+      await new Promise((resolve) => socket.on("close", resolve));
+    }
+
+    // A joined socket may send anything too, and the other game still plays.
+    const player = new Client({ type: "join", gameId: good.gameId, tokens: good.seatTokens });
+    const { view } = await player.next("welcome");
+    for (const command of [null, 7, "pass", [], { type: "pass" }, { type: "upgrade", seat: 0, hex: "constructor", to: "__proto__" }]) {
+      player.send({ type: "command", clientSeq: 1 + raw.length, command } as unknown as ClientMessage);
+    }
+    player.send({ type: "command", clientSeq: 99, command: view.legal[0] });
+    let message: ServerMessage;
+    do message = await player.any(); while (message.type === "reject");
+    expect(message).toMatchObject({ type: "state", view: { version: 1 } });
+    expect((await fetch(`http://${host}/api/health`)).status).toBe(200);
   });
 
   it("refuses a foreign origin", async () => {

@@ -47,6 +47,19 @@ test("a hex shared by several commands offers the choice", () => {
   expect(onCommand).toHaveBeenCalledWith({ type: "transform", seat: 0, hex: "E9", to: "lakes" });
 });
 
+test("a highlighted hex can be picked with the keyboard", () => {
+  const { onCommand, tray } = show(readyGame(["witches", "nomads"]), [0], {
+    legal: [{ type: "build", seat: 0, hex: "E9" }],
+  });
+  fireEvent.click(tray.getByRole("button", { name: "Dwelling" }));
+  const hex = screen.getByRole("button", { name: "Hex E9" });
+  expect(hex.getAttribute("tabindex")).toBe("0");
+  fireEvent.keyDown(hex, { key: "a" });
+  expect(onCommand).not.toHaveBeenCalled();
+  fireEvent.keyDown(hex, { key: "Enter" });
+  expect(onCommand).toHaveBeenCalledWith({ type: "build", seat: 0, hex: "E9" });
+});
+
 test("Escape cancels a selection, and passing asks for confirmation with the button focused", () => {
   const { onCommand, legal, tray } = show(readyGame(["witches", "nomads"]));
   fireEvent.click(tray.getByRole("button", { name: "To trading house" }));

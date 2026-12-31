@@ -445,6 +445,13 @@ describe("command timing and shape", () => {
   it("the Alchemists cannot trade after the game is over", () => {
     const state = readyGame(["alchemists", "witches"], 3);
     expect(ok({ ...state, activeSeat: 1 }, { type: "alchemist", seat: 0, direction: "vpToCoin" })).toBe(true);
+    // A waiting leech decision or favor-tile choice does not block the trade.
+    const choices: GameState["pending"][] = [{ kind: "leech", queue: [{ seat: 1, power: 1 }], builder: 0, accepted: false, favors: 0 }, { kind: "favor", seat: 1, left: 1 }];
+    for (const pending of choices) {
+      const waiting = { ...state, pending };
+      expect(ok(waiting, { type: "alchemist", seat: 0, direction: "vpToCoin" })).toBe(true);
+      expect(legalCommands(waiting)).toContainEqual({ type: "alchemist", seat: 0, direction: "vpToCoin" });
+    }
     expect(ok({ ...state, phase: "over" as const }, { type: "alchemist", seat: 0, direction: "vpToCoin" })).toBe(false);
   });
 

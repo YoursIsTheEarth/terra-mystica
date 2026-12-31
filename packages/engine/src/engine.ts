@@ -155,6 +155,16 @@ function actor(state: GameState, seat: number) {
 }
 
 function check(state: GameState, cmd: Command) {
+  if (cmd.type === "alchemist") {
+    // The Alchemists may trade whenever they choose: off turn, and while a leech or tile choice is waiting. Not once the game is over.
+    const player = state.players[cmd.seat];
+    if (state.phase === "over") throw new Error("game over");
+    if (player?.faction !== "alchemists") throw new Error("not alchemists");
+    if (cmd.direction !== "vpToCoin" && cmd.direction !== "coinToVp") throw new Error("unknown trade");
+    if (cmd.direction === "vpToCoin" && player.vp < 1) throw new Error("no vp");
+    if (cmd.direction === "coinToVp" && player.coins < 2) throw new Error("no coins");
+    return;
+  }
   if (cmd.type === "chooseFaction") {
     if (state.pending?.kind !== "faction" || state.pending.seat !== cmd.seat) throw new Error("not faction turn");
     if (state.players.some((p) => p.faction === cmd.faction)) throw new Error("faction taken");
@@ -205,16 +215,6 @@ function check(state: GameState, cmd: Command) {
     return;
   }
   if (state.pending) throw new Error("resolve pending first");
-  if (cmd.type === "alchemist") {
-    // The Alchemists may trade whenever they choose, including off turn, but not once the game is over.
-    const player = state.players[cmd.seat];
-    if (state.phase === "over") throw new Error("game over");
-    if (player?.faction !== "alchemists") throw new Error("not alchemists");
-    if (cmd.direction !== "vpToCoin" && cmd.direction !== "coinToVp") throw new Error("unknown trade");
-    if (cmd.direction === "vpToCoin" && player.vp < 1) throw new Error("no vp");
-    if (cmd.direction === "coinToVp" && player.coins < 2) throw new Error("no coins");
-    return;
-  }
   if (cmd.type === "convert" || cmd.type === "sacrifice" || cmd.type === "endTurn") {
     // In the manual final-conversion window every player who is not finished may convert, in any order.
     const converting = state.phase === "conversion" && state.players[cmd.seat] && !state.players[cmd.seat].passed;

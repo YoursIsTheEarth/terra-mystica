@@ -26,6 +26,9 @@ button[aria-pressed="true"] { background: #22252a; color: #fff; }
 .hex.target { cursor: pointer; }
 .hex.target polygon { stroke: #e0007a; stroke-width: 4; }
 .hex.target:hover polygon { fill-opacity: 0.6; }
+.hex.target:focus { outline: none; }
+.hex.target:focus polygon { fill-opacity: 0.6; stroke: #111; stroke-dasharray: 6 3; }
+.hex.target:focus text { display: block; }
 .bridge { pointer-events: none; }
 
 .tray fieldset { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; padding: 6px 8px 8px; border: 1px solid #d3d0c7; border-radius: 4px; }

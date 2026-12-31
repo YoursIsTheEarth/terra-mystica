@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { Games } from "../src/games.js";
+import { DamagedGame, Games } from "../src/games.js";
 
 let dir: string;
 let path: string;
@@ -86,6 +86,28 @@ describe("games", () => {
     db.close();
     play(gameId, 1);
     expect(games.view(gameId, BOTH).version).toBe(1);
+  });
+
+  it.each([
+    ["a snapshot that differs from the log", "UPDATE games SET snapshot = replace(snapshot, '\"round\":0', '\"round\":3')"],
+    ["a snapshot that is not JSON", "UPDATE games SET snapshot = 'x'"],
+    ["a missing logged command", "DELETE FROM commands WHERE idx = 2"],
+    ["a truncated log", "DELETE FROM commands WHERE idx = 5"],
+    ["an altered logged command", "UPDATE commands SET command = (SELECT command FROM commands WHERE idx = 0) WHERE idx = 3"],
+    ["a version that disagrees with the log", "UPDATE games SET version = 9"],
+  ])("refuses to load %s, and leaves other games alone", (_name, damage) => {
+    const { gameId, seatTokens } = games.create({ playerCount: 2, config: { seed: 7 } });
+    const other = games.create({ playerCount: 2, config: { seed: 8 } });
+    play(gameId, 6);
+    games.close();
+    const db = new DatabaseSync(path);
+    expect(db.prepare(`${damage} ${damage.includes("WHERE") ? "AND" : "WHERE"} ${damage.startsWith("UPDATE games") ? "id" : "game_id"} = ?`).run(gameId).changes).toBe(1);
+    db.close();
+    games = new Games(path);
+    expect(() => games.join(gameId, seatTokens)).toThrow(DamagedGame);
+    expect(() => games.view(gameId, BOTH)).toThrow("saved game is damaged");
+    expect(games.join(other.gameId, other.seatTokens)).toEqual(BOTH);
+    play(other.gameId, 3);
   });
 
   it("survives a restart, and the log rebuilds the snapshot", () => {

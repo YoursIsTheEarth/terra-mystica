@@ -4,7 +4,7 @@ import fastifyStatic from "@fastify/static";
 import { API_PREFIX, WS_PATH, type ClientMessage, type CreateGameRequest, type CreateGameResponse, type ErrorResponse, type ServerMessage } from "@terra-mystica/protocol";
 import Fastify, { type FastifyError } from "fastify";
 import { WebSocketServer, type WebSocket } from "ws";
-import { Games } from "./games.js";
+import { DamagedGame, Games } from "./games.js";
 
 const GAMES_PER_MINUTE = 30;
 const PING_INTERVAL_MS = 30_000;
@@ -100,9 +100,22 @@ export function buildServer({ dataPath, allowedOrigins = DEV_ORIGINS, clientDist
   const members = new Map<WebSocket, Member>();
   const alive = new WeakSet<WebSocket>();
 
-  const send = (socket: WebSocket, message: ServerMessage) => socket.send(JSON.stringify(message));
+  const send = (socket: WebSocket, message: ServerMessage) => {
+    if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
+  };
 
+  /** Nothing a client sends, and no damaged save, may take the process down: every other game depends on it. */
   function receive(socket: WebSocket, data: string) {
+    try {
+      handle(socket, data);
+    } catch (error) {
+      if (!(error instanceof DamagedGame)) console.error(error);
+      send(socket, { type: "reject", reason: error instanceof DamagedGame ? error.message : "internal error" });
+      if (!members.has(socket)) socket.close();
+    }
+  }
+
+  function handle(socket: WebSocket, data: string) {
     const message = parseMessage(data);
     if (message?.type === "ping") return send(socket, { type: "pong" });
 
@@ -121,13 +134,7 @@ export function buildServer({ dataPath, allowedOrigins = DEV_ORIGINS, clientDist
     const { clientSeq } = message;
     if (clientSeq <= member.lastSeq) return;
     member.lastSeq = clientSeq;
-    let result;
-    try {
-      result = games.submit(member.gameId, member.seats, message.command);
-    } catch (error) {
-      console.error(error);
-      result = { ok: false as const, reason: "internal error" };
-    }
+    const result = games.submit(member.gameId, member.seats, message.command);
     if (!result.ok) return send(socket, { type: "reject", clientSeq, reason: result.reason });
     for (const [other, { gameId, seats }] of members) {
       if (gameId === member.gameId) send(other, { type: "state", view: games.view(gameId, seats), command: result.command, events: result.events });

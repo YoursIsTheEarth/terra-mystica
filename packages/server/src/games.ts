@@ -16,6 +16,9 @@ interface Game {
   legal: Command[];
 }
 
+/** A saved game that cannot be loaded. Other games are unaffected. */
+export class DamagedGame extends Error {}
+
 export type SubmitResult = { ok: true; command: Command; events: GameEvent[] } | { ok: false; reason: string };
 
 const newToken = () => randomBytes(32).toString("base64url");
@@ -82,8 +85,6 @@ export class Games {
     const command = parseCommand(input);
     if (!command) return { ok: false, reason: "malformed command" };
     if (!seats.includes(command.seat)) return { ok: false, reason: "you do not control that seat" };
-    // The engine allows Alchemists conversions at any time, even after final scoring.
-    if (game.state.phase === "over") return { ok: false, reason: "game is over" };
     const verdict = validate(game.state, command);
     if (!verdict.ok) return verdict;
     const { state, events } = apply(game.state, command);
@@ -95,11 +96,19 @@ export class Games {
     return { ok: true, command, events };
   }
 
-  /** Recomputes the state from the config and the command log, without the snapshot. */
+  /** Recomputes the state from the config and the command log, without the snapshot. Throws if the log does not replay. */
   rebuild(gameId: string): GameState {
     const row = this.#db.prepare("SELECT config FROM games WHERE id = ?").get(gameId) as { config: string };
-    const log = this.#db.prepare("SELECT command FROM commands WHERE game_id = ? ORDER BY idx").all(gameId) as Array<{ command: string }>;
-    return log.reduce((state, { command }) => apply(state, JSON.parse(command)).state, createGame(JSON.parse(row.config)));
+    const log = this.#db.prepare("SELECT idx, command FROM commands WHERE game_id = ? ORDER BY idx").all(gameId) as Array<{ idx: number; command: string }>;
+    let state = createGame(JSON.parse(row.config));
+    log.forEach(({ idx, command }, position) => {
+      const parsed = parseCommand(JSON.parse(command));
+      if (idx !== position || !parsed) throw new Error(`command ${position} is missing or malformed`);
+      const verdict = validate(state, parsed);
+      if (!verdict.ok) throw new Error(`command ${position} is illegal: ${verdict.reason}`);
+      state = apply(state, parsed).state;
+    });
+    return state;
   }
 
   close() {
@@ -129,11 +138,21 @@ export class Games {
     if (loaded) return loaded;
     const row = this.#db.prepare("SELECT * FROM games WHERE id = ?").get(gameId) as Record<string, string> | undefined;
     if (!row) return undefined;
-    const state = JSON.parse(row.snapshot) as GameState;
-    const game: Game = {
-      names: JSON.parse(row.names), seatHashes: JSON.parse(row.seat_hashes), spectatorHash: row.spectator_hash,
-      version: Number(row.version), state, legal: legalCommands(state),
-    };
+    // The command log is the source of truth. The snapshot and version are checked against it on every load.
+    let game: Game;
+    try {
+      const state = this.rebuild(gameId);
+      const { count } = this.#db.prepare("SELECT COUNT(*) AS count FROM commands WHERE game_id = ?").get(gameId) as { count: number };
+      if (Number(row.version) !== Number(count)) throw new Error(`version ${row.version} does not match ${count} logged commands`);
+      if (JSON.stringify(state) !== JSON.stringify(JSON.parse(row.snapshot))) throw new Error("snapshot does not match the command log");
+      game = {
+        names: JSON.parse(row.names), seatHashes: JSON.parse(row.seat_hashes), spectatorHash: row.spectator_hash,
+        version: Number(row.version), state, legal: legalCommands(state),
+      };
+    } catch (error) {
+      console.error(`game ${gameId} is damaged:`, error);
+      throw new DamagedGame("saved game is damaged");
+    }
     this.#loaded.set(gameId, game);
     return game;
   }

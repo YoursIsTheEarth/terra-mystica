@@ -1,4 +1,5 @@
 import type { Building, GameState } from "@terra-mystica/engine";
+import type { KeyboardEvent } from "react";
 import { BUILDING_NAMES, playerColor, seatName, TERRAIN_COLORS } from "./labels";
 import { HEX_POINTS, hexCenter, MAP, MAP_HEIGHT, MAP_WIDTH } from "./layout";
 
@@ -33,7 +34,15 @@ export function MapView({ state, names, highlighted, onHex }: Props) {
         return (
           <g
             key={hex.id} data-hex={hex.id} transform={`translate(${x} ${y})`} className={target ? "hex target" : "hex"}
-            {...(target && { role: "button", "aria-label": `Hex ${hex.id}`, onClick: () => onHex(hex.id) })}
+            {...(target && {
+              role: "button", "aria-label": `Hex ${hex.id}`, tabIndex: 0, onClick: () => onHex(hex.id),
+              // Tab moves between the highlighted hexes; Enter or Space picks one.
+              onKeyDown: (event: KeyboardEvent<SVGGElement>) => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                onHex(hex.id);
+              },
+            })}
           >
             <title>{`${hex.id}: ${cell.terrain}${built}${cell.town !== null ? ", in a town" : ""}`}</title>
             <polygon points={HEX_POINTS} fill={TERRAIN_COLORS[cell.terrain]} />
