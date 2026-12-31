@@ -65,7 +65,8 @@ export type Pending =
 export interface GameState {
   config: GameConfig;
   round: number;
-  phase: "setup" | "income" | "actions" | "cleanup" | "over";
+  /** "conversion" is the final window for manual conversions when `finalConversion` is `manual`. */
+  phase: "setup" | "income" | "actions" | "cleanup" | "conversion" | "over";
   startSeat: number;
   activeSeat: number;
   players: PlayerState[];
@@ -81,6 +82,8 @@ export interface GameState {
   dwellingsPlaced: number[];
   setupPass: number;
   actionDone: boolean;
+  /** The first hex transformed in the current action. A dwelling may still be built there before the turn ends. */
+  digHex: string | null;
   chaosExtra: boolean;
   cult10: Record<Cult, number | null>;
 }
@@ -96,7 +99,7 @@ export type Command =
   | { type: "improveDig"; seat: number }
   | { type: "sendPriest"; seat: number; cult: Cult; steps: 1 | 2 | 3 }
   | { type: "powerAction"; seat: number; action: string; hex?: string; bridge?: [string, string] }
-  | { type: "special"; seat: number; action: string; hex?: string; cult?: Cult; bridge?: [string, string]; river?: string; tile?: string }
+  | { type: "special"; seat: number; action: string; hex?: string; cult?: Cult; bridge?: [string, string]; river?: string; tile?: string; count?: number }
   | { type: "pass"; seat: number; card?: string }
   | { type: "leech"; seat: number; accept: boolean }
   | { type: "chooseFavor"; seat: number; tile: string }

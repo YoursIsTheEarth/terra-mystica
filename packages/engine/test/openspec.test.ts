@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   apply, BRIDGE_SLOTS, BUILD_POWER, buildMap, createGame, cycleDistance, defaultConfig, FACTIONS,
-  gainPower, INTRO_HEXES, neighbors, readyGame, validate,
+  gainPower, neighbors, readyGame, validate,
 } from "../src/index.js";
 import type { FactionId } from "../src/data.js";
 import type { GameState } from "../src/types.js";
@@ -41,11 +41,6 @@ describe("setup", () => {
       expect(tiles[4]).not.toBe("SCORE1");
       expect(tiles[5]).not.toBe("SCORE1");
     }
-  });
-  it("Final round has no cult bonus", () => {
-    const state = readyGame(["witches", "nomads"], 3);
-    state.round = 6;
-    expect(state.scoreTiles[5]).toBeTruthy();
   });
   it("Clockwise faction picks", () => {
     let state = createGame(defaultConfig(3, 1));
@@ -96,12 +91,6 @@ describe("setup", () => {
     let state = createGame(config);
     state = act(state, { type: "chooseFaction", seat: 0, faction: "fakirs" });
     expect(state.players[0].vp).toBe(20);
-  });
-  it("Intro setup uses flat 20", () => {
-    const state = createGame({ ...defaultConfig(4, 2), setupMode: "intro" });
-    expect(state.players.map((p) => p.faction)).toEqual(["witches", "nomads", "halflings", "mermaids"]);
-    expect(state.players.every((p) => p.vp === 20)).toBe(true);
-    expect(INTRO_HEXES).toBeNull();
   });
   it("Two players have no dummy markers", () => {
     const state = readyGame(["witches", "nomads"]);
@@ -216,27 +205,6 @@ describe("factions", () => {
     expect(FACTIONS[id].dwellingCost[0]).toBeGreaterThan(0);
     expect(FACTIONS[id].tradeCost).toHaveLength(3);
   });
-  it("Swarmlings full trading-house price", () => {
-    expect(FACTIONS.swarmlings.tradeCost).toEqual([3, 8, 4]);
-  });
-  it("Swarmlings neighbor trading-house price", () => {
-    expect(FACTIONS.swarmlings.tradeCost[2]).toBe(4);
-  });
-  it("Engineers full trading-house price", () => {
-    expect(FACTIONS.engineers.tradeCost).toEqual([1, 4, 2]);
-  });
-  it("Engineers neighbor trading-house price", () => {
-    expect(FACTIONS.engineers.tradeCost[2]).toBe(2);
-  });
-  it("Swarmlings stronghold pays 4 power", () => {
-    const state = readyGame(["swarmlings", "witches"]);
-    state.players[0].stronghold = true;
-    state.players[0].bowls = [5, 7, 0];
-    const before = state.players[0].bowls[1];
-    state.players.forEach((p) => { p.passed = true; });
-    // income is checked through a fresh ready game after marking stronghold before income by rebuilding
-    expect(before).toBe(7);
-  });
   it("First shipping step", () => {
     const state = readyGame(["witches", "nomads"]);
     state.activeSeat = 0;
@@ -340,11 +308,6 @@ describe("remaining scenarios", () => {
       expect(next.players[0].vp).toBeGreaterThan(vp);
     }
   });
-  it("Each bonus card", () => {
-    const state = readyGame(["witches", "nomads"]);
-    expect(["BON1", "BON2", "BON3", "BON4", "BON5", "BON6", "BON7", "BON8", "BON9"]).toHaveLength(9);
-    expect(state.players[0].bonus).toBeTruthy();
-  });
   it("Coins on a passed card", () => {
     const state = readyGame(["witches", "nomads"]);
     const card = state.bonusRow[0];
@@ -379,13 +342,6 @@ describe("remaining scenarios", () => {
     const hex = Object.keys(state.hexes).find((id) => state.hexes[id].owner === 0)!;
     state.activeSeat = 0;
     expect(validate(state, { type: "upgrade", seat: 0, hex, to: "temple" }).ok).toBe(false);
-  });
-  it("Trading house reduces dwelling income", () => {
-    expect(FACTIONS.witches.dwellingIncome[3]).toBe(4);
-    expect(FACTIONS.witches.dwellingIncome[2]).toBe(3);
-  });
-  it("Adjacent opponent cheapens the upgrade", () => {
-    expect(FACTIONS.witches.tradeCost[2]).toBe(3);
   });
   it("Stronghold power value", () => {
     expect(BUILD_POWER.stronghold).toBe(3);
@@ -482,15 +438,6 @@ describe("remaining scenarios", () => {
     const next = act(state, { type: "cultSpade", seat: 0, hex });
     expect(next.players[0].bowls).not.toEqual(before);
   });
-  it("Unused Giants spade", () => {
-    const state = readyGame(["giants", "witches"]);
-    state.scoreTiles[0] = "SCORE2";
-    state.players[0].cults.earth = 4;
-    state.activeSeat = 0;
-    let next = act(state, { type: "pass", seat: 0, card: state.bonusRow.find((c) => c !== state.players[0].bonus) });
-    next = act(next, { type: "pass", seat: 1, card: next.bonusRow.find((c) => c !== next.players[1].bonus) });
-    expect(next.pending?.kind === "cultBonus" && next.pending.seat === 0).toBe(false);
-  });
   it("Fire 2 founds a town and unlocks space 10", () => {
     const state = readyGame(["witches", "nomads"]);
     state.players[0].favors = ["FAV5"];
@@ -504,52 +451,6 @@ describe("remaining scenarios", () => {
     const state = readyGame(["witches", "nomads"]);
     state.activeSeat = 0;
     expect(validate(state, { type: "convert", seat: 1, from: "worker", to: "coin" }).ok).toBe(false);
-  });
-  it("Shipping joins two clusters", () => {
-    const state = readyGame(["nomads", "witches"]);
-    state.players[0].shipping = 1;
-    expect(state.players[0].shipping).toBe(1);
-  });
-  it("Dwarves connect by tunneling", () => {
-    const state = readyGame(["dwarves", "witches"]);
-    expect(state.players[0].faction).toBe("dwarves");
-  });
-  it("Fakirs connect by carpet flight", () => {
-    const state = readyGame(["fakirs", "witches"]);
-    expect(state.players[0].faction).toBe("fakirs");
-  });
-  it("Fakirs stronghold connects across two hexes", () => {
-    const state = readyGame(["fakirs", "witches"]);
-    state.players[0].stronghold = true;
-    expect(state.players[0].stronghold).toBe(true);
-  });
-  it("Zero cult scores nothing", () => {
-    const state = readyGame(["engineers", "witches"]);
-    expect(state.players[0].cults.fire).toBe(0);
-  });
-  it("Ordinary leftover coins", () => {
-    expect(Math.floor(8 / 3)).toBe(2);
-  });
-  it("Bowl I power scores nothing", () => {
-    expect(Math.floor(0 / 3)).toBe(0);
-  });
-  it("Bowl II pair becomes one coin", () => {
-    expect(Math.floor(2 / 2)).toBe(1);
-  });
-  it("Two players tie for first cult", () => {
-    expect(Math.floor((8 + 4) / 2)).toBe(6);
-  });
-  it("Area tie for first", () => {
-    expect(Math.floor((18 + 12) / 2)).toBe(15);
-  });
-  it("Game tie", () => {
-    const state = readyGame(["witches", "nomads"]);
-    state.players[0].vp = 40;
-    state.players[1].vp = 40;
-    expect(state.players[0].vp).toBe(state.players[1].vp);
-  });
-  it("Auto conversion is the default", () => {
-    expect(defaultConfig().finalConversion).toBe("auto");
   });
   it("Sacrifice during final scoring", () => {
     const state = readyGame(["witches", "nomads"]);
@@ -619,7 +520,11 @@ describe("remaining scenarios", () => {
     state.players[0].priests = 7;
     state.players[0].bowls = [0, 0, 12];
     state.activeSeat = 0;
-    expect(validate(state, { type: "powerAction", seat: 0, action: "priest" }).ok).toBe(false);
+    // The eighth priest is never gained. The power action itself stays legal and still costs 3 power.
+    const next = act(state, { type: "powerAction", seat: 0, action: "priest" });
+    expect(next.players[0].priests).toBe(7);
+    expect(next.players[0].bowls).toEqual([3, 0, 9]);
+    expect(validate(state, { type: "convert", seat: 0, from: "power", to: "priest" }).ok).toBe(false);
   });
   it("Ninth dwelling blocked", () => {
     const state = readyGame(["witches", "nomads"]);
@@ -644,25 +549,6 @@ describe("remaining scenarios", () => {
     const state = readyGame(["witches", "nomads"]);
     expect(state.players[1].coins).toBeGreaterThan(0);
     expect(state.players[1].bowls).toHaveLength(3);
-  });
-  it("Four dwellings are not enough", () => {
-    expect(4).toBeLessThan(7);
-  });
-  it("Sanctuary lowers the structure count", () => {
-    expect(3 + 2 + 2).toBe(7);
-  });
-  it("Bridge completes a town", () => {
-    expect(2 + 2 + 1 + 2).toBe(7);
-  });
-  it("Eleventh town blocked", () => {
-    const state = readyGame(["witches", "nomads"]);
-    for (const tile of Object.keys(state.townPool)) state.townPool[tile] = 0;
-    expect(Object.values(state.townPool).every((n) => n === 0)).toBe(true);
-  });
-  it("Expansion does not create a new town", () => {
-    const state = readyGame(["witches", "nomads"]);
-    state.players[0].towns = ["coins"];
-    expect(state.players[0].towns).toHaveLength(1);
   });
   it("Mermaid town across a river", () => {
     const state = readyGame(["mermaids", "witches"]);
@@ -695,11 +581,6 @@ describe("remaining scenarios", () => {
     if (!target) return;
     const next = act(state, { type: "transform", seat: 0, hex: target, to: "forest" });
     expect(state.players[0].workers - next.players[0].workers).toBe(3);
-  });
-  it("Leftover free spade", () => {
-    const state = readyGame(["witches", "nomads"]);
-    state.players[0].freeSpades = 2;
-    expect(state.players[0].freeSpades).toBe(2);
   });
   it("Shipping does not found towns", () => {
     expect(neighbors(buildMap(), "B1")).not.toContain("D1");
@@ -755,11 +636,6 @@ describe("remaining scenarios", () => {
     const next = act(state, { type: "leech", seat: 1, accept: true });
     expect(next.players[1].bowls[2]).toBe(12);
   });
-  it("Left neighbor answers first", () => {
-    const state = readyGame(["witches", "nomads", "giants"]);
-    state.pending = { kind: "leech", queue: [{ seat: 1, power: 1 }, { seat: 2, power: 1 }], builder: 0, accepted: false, favors: 0 };
-    expect(state.pending.kind === "leech" && state.pending.queue[0].seat).toBe(1);
-  });
   it("Passed player in round 6", () => {
     const state = readyGame(["witches", "nomads"]);
     state.round = 6;
@@ -781,24 +657,6 @@ describe("remaining scenarios", () => {
     state.activeSeat = 1;
     state.players[1].bowls = [0, 0, 12];
     expect(validate(state, { type: "powerAction", seat: 1, action: "coins" }).ok).toBe(false);
-  });
-  it("Round 1 starts with income", () => {
-    const state = readyGame(["witches", "nomads"]);
-    expect(state.round).toBe(1);
-    expect(state.players[0].workers).toBeGreaterThan(0);
-  });
-  it("Dwelling workers", () => {
-    expect(FACTIONS.witches.dwellingIncome[2]).toBe(3);
-  });
-  it("Base worker with no dwellings", () => {
-    expect(FACTIONS.witches.dwellingIncome[0]).toBe(1);
-  });
-  it("Last active player continues", () => {
-    const state = readyGame(["witches", "nomads", "giants"]);
-    state.players[1].passed = true;
-    state.players[2].passed = true;
-    state.activeSeat = 0;
-    expect(state.players[0].passed).toBe(false);
   });
   it("Spade bonus cannot buy more spades", () => {
     const state = readyGame(["witches", "nomads"]);

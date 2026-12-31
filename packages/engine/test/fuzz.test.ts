@@ -12,7 +12,7 @@ describe("fuzz", () => {
       const events = [];
       const rng = createRng(seed + 1000);
       let steps = 0;
-      while (state.phase !== "over" && steps < 800) {
+      while (state.phase !== "over" && steps < 6000) {
         const legal = legalCommands(state);
         if (!legal.length) break;
         const cmd = legal[Math.floor(rng.next() * legal.length)];

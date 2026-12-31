@@ -36,11 +36,8 @@ describe("setup", () => {
     expect(state.players[1].vp).toBe(15);
   });
 
-  it("starts the intro setup at 20", () => {
-    const config = { ...defaultConfig(4, 2), setupMode: "intro" as const };
-    const state = createGame(config);
-    expect(state.players.map((p) => p.faction)).toEqual(["witches", "nomads", "halflings", "mermaids"]);
-    expect(state.players.every((p) => p.vp === 20)).toBe(true);
+  it("rejects the intro setup until its data is transcribed", () => {
+    expect(() => createGame({ ...defaultConfig(4, 2), setupMode: "intro" })).toThrow("intro setup data is not available");
   });
 
   it("rejects a shared home terrain", () => {

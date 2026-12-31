@@ -219,7 +219,10 @@ describe("priests and power", () => {
     state.players[0].priests = 3;
     state.players[0].priestsSent = 4;
     state.players[0].bowls = [0, 0, 12];
-    expect(ok(state, { type: "powerAction", seat: 0, action: "priest" })).toBe(false);
+    // With no priest in supply the power action is still legal, costs 3 power, and grants nothing.
+    const none = act(state, { type: "powerAction", seat: 0, action: "priest" });
+    expect(none.players[0].priests).toBe(3);
+    expect(none.players[0].bowls).toEqual([3, 0, 9]);
     expect(ok(state, { type: "convert", seat: 0, from: "power", to: "priest" })).toBe(false);
     state.players[0].priestsSent = 3;
     expect(act(state, { type: "powerAction", seat: 0, action: "priest" }).players[0].priests).toBe(4);
@@ -284,18 +287,257 @@ describe("abilities", () => {
     expect(state.activeSeat).toBe(1);
   });
 
-  it.each([
-    ["mermaids", "mermaidShip"],
-    ["darklings", "darklingsPriests"],
-    ["halflings", "halflingsDig"],
-  ] as Array<[FactionId, string]>)("%s stronghold ability %s works once per game", (faction, action) => {
-    let state = game([faction, "witches"]);
+  /** Seat 0 with a trading house on E5 and the resources to make it a stronghold. */
+  function beforeStronghold(faction: FactionId, terrain: Terrain): GameState {
+    const state = game([faction, "witches"]);
+    clearBoard(state);
+    put(state, "E5", 0, "trading", terrain);
+    state.players[0].workers = 9;
+    state.players[0].coins = 20;
+    state.scoreTiles[0] = "NONE";
+    return state;
+  }
+
+  it("the Mermaids stronghold advances shipping once, when it is built", () => {
+    const before = beforeStronghold("mermaids", "lakes");
+    const state = act(before, { type: "upgrade", seat: 0, hex: "E5", to: "stronghold" });
+    expect(state.players[0].shipping).toBe(2);
+    expect(state.players[0].vp).toBe(before.players[0].vp + 2);
+    expect(ok(nextTurn(state), { type: "special", seat: 0, action: "mermaidShip" })).toBe(false);
+  });
+
+  it("the Halflings stronghold gives 3 spades for the same turn only", () => {
+    const before = beforeStronghold("halflings", "plains");
+    // E4 is Lakes, 2 spades from Plains. E6 is made Wasteland, also 2 spades from Plains. Both touch E5.
+    before.hexes.E6.terrain = "wasteland";
+    let state = act(before, { type: "upgrade", seat: 0, hex: "E5", to: "stronghold" });
+    expect(state.players[0].freeSpades).toBe(3);
+    state = act(state, { type: "transform", seat: 0, hex: "E4", to: "plains" });
+    expect(state.players[0].vp).toBe(before.players[0].vp + 2);
+    expect(state.players[0].workers).toBe(5);
+    // One spade is left. It may move another hex one step, but no more spades may be bought for it.
+    expect(ok(state, { type: "transform", seat: 0, hex: "E6", to: "plains" })).toBe(false);
+    expect(ok(state, { type: "transform", seat: 0, hex: "E6", to: "desert" })).toBe(true);
+    state = nextTurn(state);
+    expect(state.players[0].freeSpades).toBe(0);
+    expect(ok(state, { type: "special", seat: 0, action: "halflingsDig" })).toBe(false);
+  });
+
+  it("the Darklings ordination is once per game, takes a chosen count, and is not an action", () => {
+    let state = game(["darklings", "witches"]);
     state.players[0].stronghold = true;
     state.players[0].workers = 9;
-    state = nextTurn(act(state, { type: "special", seat: 0, action }));
-    // A new round clears the once-per-round markers.
+    const priests = state.players[0].priests;
+    expect(ok(state, { type: "special", seat: 0, action: "darklingsPriests", count: 4 })).toBe(false);
+    state = act(state, { type: "special", seat: 0, action: "darklingsPriests", count: 2 });
+    expect(state.players[0].priests).toBe(priests + 2);
+    expect(state.players[0].workers).toBe(7);
+    expect(state.actionDone).toBe(false);
+    // A new round clears the once-per-round markers, but not this one.
     state.players[0].used = {};
-    expect(ok(state, { type: "special", seat: 0, action })).toBe(false);
+    expect(ok(state, { type: "special", seat: 0, action: "darklingsPriests", count: 1 })).toBe(false);
+  });
+});
+
+describe("transform and build as one action", () => {
+  function witches(): GameState {
+    const state = game();
+    clearBoard(state);
+    put(state, "A3", 0, "dwelling", "forest");
+    state.players[0].workers = 9;
+    state.players[0].coins = 10;
+    state.scoreTiles[0] = "NONE";
+    return state;
+  }
+
+  it("a dwelling can be built on the hex transformed this turn", () => {
+    // A2 is Mountains next to A3, one spade from Forest.
+    let state = act(witches(), { type: "transform", seat: 0, hex: "A2", to: "forest" });
+    expect(ok(state, { type: "transform", seat: 0, hex: "A4", to: "forest" })).toBe(false);
+    expect(ok(state, { type: "build", seat: 0, hex: "A4" })).toBe(false);
+    state = act(state, { type: "build", seat: 0, hex: "A2" });
+    expect(state.hexes.A2.building).toBe("dwelling");
+    expect(state.players[0].workers).toBe(9 - 3 - 1);
+    expect(ok(state, { type: "build", seat: 0, hex: "A2" })).toBe(false);
+    state = nextTurn(state);
+    expect(state.digHex).toBeNull();
+  });
+
+  it("the hex transformed last turn needs a new action to build on", () => {
+    let state = act(witches(), { type: "transform", seat: 0, hex: "A2", to: "forest" });
+    state = nextTurn(state);
+    state = act(state, { type: "build", seat: 0, hex: "A2" });
+    expect(state.actionDone).toBe(true);
+    expect(ok(state, { type: "transform", seat: 0, hex: "A4", to: "forest" })).toBe(false);
+  });
+
+  it("a free spade must be used in the same turn", () => {
+    let state = witches();
+    state.players[0].bowls = [0, 0, 12];
+    state = act(state, { type: "powerAction", seat: 0, action: "spade1" });
+    expect(state.players[0].freeSpades).toBe(1);
+    state = nextTurn(state);
+    expect(state.players[0].freeSpades).toBe(0);
+  });
+
+  it("missing spades may be bought for the first hex of a free-spade action", () => {
+    let state = witches();
+    state.players[0].bowls = [0, 0, 12];
+    state = act(state, { type: "powerAction", seat: 0, action: "spade1" });
+    // A4 is Lakes, one spade from Forest; make it Swamp so that it needs two.
+    state.hexes.A4.terrain = "swamp";
+    state = act(state, { type: "transform", seat: 0, hex: "A4", to: "forest" });
+    expect(state.players[0].workers).toBe(9 - 3);
+    state = act(state, { type: "build", seat: 0, hex: "A4" });
+    expect(state.hexes.A4.building).toBe("dwelling");
+  });
+
+  it("a dwelling reached by tunneling is paid for once", () => {
+    let state = game(["dwarves", "witches"]);
+    clearBoard(state);
+    put(state, "A2", 0, "dwelling", "mountains");
+    state.players[0].workers = 9;
+    const vp = state.players[0].vp;
+    // A4 is Lakes, two hexes from A2 and 2 spades from Mountains.
+    state = act(state, { type: "transform", seat: 0, hex: "A4", to: "mountains", tunnel: true });
+    state = act(state, { type: "build", seat: 0, hex: "A4" });
+    expect(state.hexes.A4.building).toBe("dwelling");
+    expect(state.players[0].vp).toBe(vp + 4);
+    expect(state.players[0].workers).toBe(9 - 2 - 6 - 1);
+  });
+
+  it("Giants cannot spend spades on a hex that is already Wasteland", () => {
+    const state = game(["giants", "witches"]);
+    clearBoard(state);
+    put(state, "A5", 0, "dwelling", "wasteland");
+    state.players[0].workers = 9;
+    // A6 is Wasteland next to A5.
+    expect(ok(state, { type: "transform", seat: 0, hex: "A6", to: "wasteland" })).toBe(false);
+    expect(ok(state, { type: "transform", seat: 0, hex: "A4", to: "wasteland" })).toBe(true);
+  });
+});
+
+describe("leeching, bonus cards, and final scoring", () => {
+  function builderNextTo(bowls: [number, number, number]): GameState {
+    const state = game();
+    clearBoard(state);
+    put(state, "E5", 0, "dwelling", "forest");
+    put(state, "E7", 1, "trading", "desert");
+    state.hexes.E6.terrain = "forest";
+    state.players[1].bowls = bowls;
+    return act(state, { type: "build", seat: 0, hex: "E6" });
+  }
+
+  it("a bowl I token counts twice toward the power a player can take", () => {
+    let state = builderNextTo([1, 0, 11]);
+    expect(state.pending).toMatchObject({ kind: "leech", queue: [{ seat: 1, power: 2 }] });
+    const vp = state.players[1].vp;
+    state = act(state, { type: "leech", seat: 1, accept: true });
+    expect(state.players[1].bowls).toEqual([0, 0, 12]);
+    expect(state.players[1].vp).toBe(vp - 1);
+  });
+
+  it("a player with full bowls is not offered power", () => {
+    expect(builderNextTo([0, 0, 12]).pending).toBeNull();
+  });
+
+  it("Cultists gain nothing when no opponent could take power", () => {
+    const state = game(["cultists", "witches"]);
+    clearBoard(state);
+    put(state, "E5", 0, "dwelling", "plains");
+    put(state, "E7", 1, "dwelling", "forest");
+    state.hexes.E6.terrain = "plains";
+    state.players[1].bowls = [0, 0, 12];
+    const next = act(state, { type: "build", seat: 0, hex: "E6" });
+    expect(next.pending).toBeNull();
+    expect(next.players[0].bowls).toEqual(state.players[0].bowls);
+  });
+
+  it("each bonus card left after the first draft holds 1 coin", () => {
+    const state = readyGame(["witches", "nomads"]);
+    expect(state.bonusRow).toHaveLength(3);
+    for (const card of state.bonusRow) expect(state.bonusCoins[card]).toBe(1);
+    const coins = state.players[0].coins;
+    expect(act(state, { type: "pass", seat: 0, card: state.bonusRow[0] }).players[0].coins).toBe(coins + 1);
+  });
+
+  it("the Swarmlings free upgrade respects the limit of 4 trading houses", () => {
+    const state = game(["swarmlings", "witches"]);
+    clearBoard(state);
+    for (const hex of ["E1", "E2", "E3", "E4"]) put(state, hex, 0, "trading", "lakes");
+    put(state, "E5", 0, "dwelling", "lakes");
+    state.players[0].stronghold = true;
+    expect(ok(state, { type: "special", seat: 0, action: "swarmlingsTrade", hex: "E5" })).toBe(false);
+    state.hexes.E1.building = "dwelling";
+    expect(ok(state, { type: "special", seat: 0, action: "swarmlingsTrade", hex: "E5" })).toBe(true);
+  });
+
+  /** Round 6 with seat 0 passed, seat 1 about to pass, and nothing but area left to score. */
+  function lastPass(state: GameState) {
+    state.round = 6;
+    state.scoreTiles[5] = "NONE";
+    state.players[0].passed = true;
+    state.activeSeat = 1;
+    for (const player of state.players) {
+      player.cults = { fire: 0, water: 0, earth: 0, air: 0 };
+      player.workers = 0; player.coins = 0; player.priests = 0; player.bowls = [12, 0, 0];
+    }
+    state.players[1].bonus = "BON3";
+    return state;
+  }
+
+  it("the bonus card's shipping does not count in final area scoring", () => {
+    const state = game();
+    clearBoard(state);
+    put(state, "B1", 0, "dwelling", "forest");
+    put(state, "D1", 0, "dwelling", "forest");
+    put(state, "A13", 1, "dwelling", "desert");
+    put(state, "I1", 1, "dwelling", "desert");
+    state.players[0].bonus = "BON4";
+    const before = state.players.map((p) => p.vp);
+    const over = act(lastPass(state), { type: "pass", seat: 1 });
+    // Without the card's shipping both players have a largest area of 1 and share first and second place.
+    expect(over.players.map((p, seat) => p.vp - before[seat])).toEqual([15, 15]);
+  });
+
+  it("manual final conversion opens a window before scoring", () => {
+    const state = game();
+    clearBoard(state);
+    put(state, "A1", 0, "dwelling", "forest");
+    put(state, "I12", 1, "dwelling", "desert");
+    state.config = { ...state.config, finalConversion: "manual" };
+    const before = state.players.map((p) => p.vp);
+    lastPass(state);
+    state.players[0].workers = 3;
+    state.players[1].workers = 3;
+    let next = act(state, { type: "pass", seat: 1 });
+    expect(next.phase).toBe("conversion");
+    expect(ok(next, { type: "build", seat: 0, hex: "A2" })).toBe(false);
+    for (let i = 0; i < 3; i++) next = act(next, { type: "convert", seat: 0, from: "worker", to: "coin" });
+    next = act(next, { type: "endTurn", seat: 0 });
+    expect(next.phase).toBe("conversion");
+    expect(ok(next, { type: "convert", seat: 0, from: "worker", to: "coin" })).toBe(false);
+    next = act(next, { type: "endTurn", seat: 1 });
+    expect(next.phase).toBe("over");
+    // Seat 0 converted 3 workers into 3 coins for 1 point. Seat 1 converted nothing.
+    expect(next.players.map((p, seat) => p.vp - before[seat])).toEqual([16, 15]);
+  });
+
+  it("the temple scoring tile pays for priests on cult orders, not priests in hand", () => {
+    const state = game();
+    clearBoard(state);
+    state.scoreTiles[0] = "SCORE9";
+    state.bonusCoins = {};
+    state.players[0].priests = 3;
+    state.players[0].priestsSent = 2;
+    state.players[0].bonus = "BON8";
+    state.players[1].bonus = "BON9";
+    state.bonusRow = ["BON6", "BON7", "BON5"];
+    const coins = state.players[0].coins;
+    let next = act(state, { type: "pass", seat: 0, card: "BON6" });
+    next = act(next, { type: "pass", seat: 1, card: "BON7" });
+    expect(next.round).toBe(2);
+    expect(next.players[0].coins).toBe(coins + 4);
   });
 });
 
