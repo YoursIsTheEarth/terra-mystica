@@ -32,7 +32,7 @@ Shipping SHALL start at 0, except Mermaids start at 1. Each advance SHALL raise 
 - **THEN** those structures SHALL NOT be treated as directly adjacent
 
 ### Requirement: Bridges
-A bridge SHALL join two land hexes that the map marks as bridgeable across a river. The builder SHALL have a structure on at least one of those hexes. Each player has 3 bridges. Bridges SHALL create direct adjacency for leeching, cheap trading houses, and towns. Engineers MAY build a bridge as an action for 2 workers, and MAY still use the 3-power bridge action.
+A bridge SHALL join two land hexes that the map marks as bridgeable across a river. The builder SHALL have a structure on at least one of those hexes. Each player has 3 bridges. Bridges SHALL create direct adjacency for leeching, cheap trading houses, and towns. Engineers MAY build a bridge as an action for 2 workers, any number of times in a round, and MAY still use the 3-power bridge action.
 
 #### Scenario: Bridge needs a neighboring structure
 - **GIVEN** two bridgeable hexes with no structure of the acting player on either side
