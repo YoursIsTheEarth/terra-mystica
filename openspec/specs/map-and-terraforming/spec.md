@@ -66,9 +66,17 @@ A bridge SHALL be legal only on a slot listed in the map data section. Those slo
 Two land hexes SHALL be indirectly adjacent if the river chain between them is no longer than the player's shipping value. Shipping 1 crosses one river hex. Indirect adjacency SHALL allow transforming and building, and SHALL count for final area scoring. It SHALL NOT found towns or trigger power leeching.
 
 #### Scenario: Shipping 1 crosses one river
-- **GIVEN** a player with shipping 1 and a dwelling on B2
-- **WHEN** C2 is empty home terrain and the only path is across r8
-- **THEN** the player MAY build on C2 if other build rules are met
+- **GIVEN** a player with shipping 1 and a dwelling on B1
+- **WHEN** D1 is empty home terrain
+- **THEN** the player MAY build on D1
+- **AND** B1 and D1 SHALL NOT be directly adjacent
+- **AND** the only separation SHALL be river hexes r6 and r7
+- **AND** B1-D1 SHALL be a listed bridge slot
+
+#### Scenario: Shipping 0 cannot reach D1 from B1
+- **GIVEN** a player with shipping 0, no bridge on B1-D1, and a dwelling on B1
+- **WHEN** the player tries to build on empty home terrain at D1
+- **THEN** the build SHALL be rejected
 
 ### Requirement: Terrain cycle
 The cycle SHALL be Plains, Swamp, Lakes, Forest, Mountains, Wasteland, Desert, then back to Plains. The cost SHALL be the shorter distance around the cycle: 1, 2, or 3 spades. Forest and Mountains are neighbors on the cycle, so that change costs 1 spade. Plains to Forest costs 3 spades.
