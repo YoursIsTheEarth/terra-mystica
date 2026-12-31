@@ -56,7 +56,9 @@ Decided. With `finalConversion=auto`, the engine makes every bowl II sacrifice t
 
 ## 14. Halflings stronghold dwelling
 
-Decided. The one dwelling the Halflings may build with their 3 stronghold spades may go on any hex they transform in that action, not only the first. Confirmed by the owner: rulebook p.20 is the Halflings' own rule, and terra.snellman.net plays it this way.
+Decided. The one dwelling the Halflings may build with their 3 stronghold spades may go on any hex they transform in that action, not only the first. Confirmed by the owner.
+
+Rulebook p.10 says that with 2 gained spades the second space may not take a dwelling, and adds "the same is true when the Halflings build their Stronghold". Rulebook p.20, the Halflings' own rule, says "You may build a Dwelling on exactly one of these spaces". The faction rule on p.20 governs, and terra.snellman.net plays it this way.
 
 ## 15. Darklings ordination timing
 
