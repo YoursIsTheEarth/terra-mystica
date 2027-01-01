@@ -32,7 +32,7 @@ export function Game({ gameId, tokens }: GameRoute) {
       )}
       {status === "connecting" && <div className="notice" role="status">Connecting…</div>}
       {status === "refused" && <div className="notice" role="status">Could not join this game. <a href="#/">Lobby</a></div>}
-      {view && <Table view={view} seats={seats} connected={status === "open"} onCommand={send} />}
+      {view && <Table view={view} seats={seats} connected={status === "open"} onCommand={send} onReset={(vote) => connection.current?.reset(vote)} />}
     </>
   );
 }

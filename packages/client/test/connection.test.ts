@@ -40,11 +40,15 @@ test("joins with the tokens in the message, numbers commands, and pings every 25
   socket.receive(welcome);
   connection.send(command);
   connection.send(command);
+  connection.reset(true);
+  socket.receive({ type: "reset", view: { version: 0 } } as unknown as ServerMessage);
+  expect(handlers.onView).toHaveBeenLastCalledWith({ version: 0 });
   vi.advanceTimersByTime(25_000);
   expect(socket.sent).toEqual([
     { type: "join", gameId: "g1", tokens: ["secret"] },
     { type: "command", clientSeq: 1, command },
     { type: "command", clientSeq: 2, command },
+    { type: "reset", vote: true },
     { type: "ping" },
   ]);
   connection.stop();

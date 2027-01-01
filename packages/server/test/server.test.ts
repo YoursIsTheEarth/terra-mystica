@@ -159,6 +159,28 @@ describe("websocket", () => {
     expect(view).toEqual(toB.view);
   });
 
+  it("resets the table when both seats vote, and refuses a spectator's vote", async () => {
+    const { gameId, seatTokens, spectatorToken } = await create({ playerCount: 2 });
+    const a = new Client({ type: "join", gameId, tokens: [seatTokens[0]] });
+    const b = new Client({ type: "join", gameId, tokens: [seatTokens[1]] });
+    const watcher = new Client({ type: "join", gameId, tokens: [spectatorToken] });
+    const [first] = (await a.next("welcome")).view.legal;
+    await b.next("welcome");
+    await watcher.next("welcome");
+    a.send({ type: "command", clientSeq: 1, command: first });
+    for (const client of [a, b, watcher]) expect((await client.next("state")).view.version).toBe(1);
+
+    watcher.send({ type: "reset", vote: true });
+    expect(await watcher.next("reject")).toEqual({ type: "reject", reason: "spectators cannot vote" });
+    a.send({ type: "reset", vote: true });
+    for (const client of [a, b, watcher]) expect((await client.next("reset")).view).toMatchObject({ version: 1, resetVotes: [0] });
+    b.send({ type: "reset", vote: true });
+    for (const client of [a, b, watcher]) expect((await client.next("reset")).view).toMatchObject({ version: 0, resetVotes: [] });
+    // The new game takes commands.
+    a.send({ type: "command", clientSeq: 2, command: first });
+    expect((await b.next("state")).view.version).toBe(1);
+  });
+
   it("stays up through hostile messages and a damaged save", async () => {
     const good = await create({ playerCount: 2 });
     const broken = await create({ playerCount: 2 });

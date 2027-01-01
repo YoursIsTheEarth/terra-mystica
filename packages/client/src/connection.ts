@@ -40,7 +40,7 @@ export function connect(gameId: string, tokens: string[], handlers: Handlers) {
       handlers.onSeats(message.seats);
       handlers.onView(message.view);
       handlers.onStatus("open");
-    } else if (message.type === "state") {
+    } else if (message.type === "state" || message.type === "reset") {
       handlers.onView(message.view);
     } else if (message.type === "reject") {
       handlers.onReject(message.reason);
@@ -73,6 +73,10 @@ export function connect(gameId: string, tokens: string[], handlers: Handlers) {
   return {
     send(command: Command) {
       if (joined && socket.readyState === WebSocket.OPEN) post({ type: "command", clientSeq: ++clientSeq, command });
+    },
+    /** Sets the reset vote of every seat held here. */
+    reset(vote: boolean) {
+      if (joined && socket.readyState === WebSocket.OPEN) post({ type: "reset", vote });
     },
     stop,
   };

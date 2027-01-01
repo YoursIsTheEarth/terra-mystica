@@ -130,6 +130,14 @@ export function buildServer({ dataPath, allowedOrigins = DEV_ORIGINS, clientDist
       return send(socket, { type: "welcome", seats, view: games.view(message.gameId, seats) });
     }
 
+    if (message?.type === "reset") {
+      if (!member.seats.length) return send(socket, { type: "reject", reason: "spectators cannot vote" });
+      games.voteReset(member.gameId, member.seats, message.vote);
+      for (const [other, { gameId, seats }] of members) {
+        if (gameId === member.gameId) send(other, { type: "reset", view: games.view(gameId, seats) });
+      }
+      return;
+    }
     if (message?.type !== "command") return send(socket, { type: "reject", reason: message ? "already joined" : "malformed message" });
     const { clientSeq } = message;
     if (clientSeq <= member.lastSeq) return;
@@ -180,6 +188,8 @@ function parseMessage(data: string): ClientMessage | null {
       return message;
     case "join":
       return typeof message.gameId === "string" && Array.isArray(message.tokens) && message.tokens.every((token: unknown) => typeof token === "string") ? message : null;
+    case "reset":
+      return typeof message.vote === "boolean" ? message : null;
     case "command":
       return Number.isInteger(message.clientSeq) ? message : null;
     default:
