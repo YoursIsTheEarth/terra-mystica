@@ -1,0 +1,27 @@
+{
+  "name": "@terra-mystica/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "lint": "eslint src test",
+    "typecheck": "tsc --noEmit --pretty false",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@terra-mystica/engine": "*",
+    "@terra-mystica/protocol": "*",
+    "fastify": "^5.12.10",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.23.18",
+    "typescript": "^5.7.2",
+    "vitest": "^5.1.2"
+  }
+}
