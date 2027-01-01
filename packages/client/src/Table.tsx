@@ -83,7 +83,7 @@ export function Table({ view, seats, connected, onCommand, onReset }: Props) {
         onSelect={(key) => setSelection({ version: view.version, key })} onCancel={() => setSelection(null)} onSend={send}
       />
       <section className="players" aria-label="Players">
-        {state.players.map((player) => <PlayerBoard key={player.seat} player={player} name={names[player.seat]} acting={player.seat === waiting} />)}
+        {state.players.map((player) => <PlayerBoard key={player.seat} player={player} name={names[player.seat]} acting={player.seat === waiting} hexes={state.hexes} />)}
       </section>
     </main>
   );

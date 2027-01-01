@@ -143,3 +143,18 @@ test("a finished game offers a new game to players, and spectators get no reset 
   show(readyGame(["witches", "nomads"]), []);
   expect(screen.queryByRole("button", { name: /new game|reset/i })).toBeNull();
 });
+
+test("the map draws a piece on built hexes and a terrain mark on empty ones, and a board counts its structures", () => {
+  const state = readyGame(["witches", "nomads"]);
+  show(state);
+  const built = Object.entries(state.hexes).filter(([, hex]) => hex.building).map(([id]) => id);
+  for (const id of Object.keys(state.hexes)) {
+    const hex = document.querySelector(`[data-hex="${id}"]`)!;
+    expect(Boolean(hex.querySelector(".piece")), id).toBe(built.includes(id));
+    expect(hex.querySelectorAll(":scope > path:not(.town)").length, id).toBe(built.includes(id) ? 0 : 1);
+  }
+  const board = within(screen.getByRole("article", { name: "Ann" }));
+  const mine = Object.values(state.hexes).filter((hex) => hex.owner === 0).length;
+  expect(board.getByText(`${mine} dwelling`)).toBeTruthy();
+  expect(board.getByRole("list", { name: `Power bowls I / II / III: ${state.players[0].bowls.join(" / ")}` })).toBeTruthy();
+});
