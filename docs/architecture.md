@@ -1,10 +1,10 @@
 # Architecture proposal
 
-This document recommends a stack and runtime design. It does not implement them. Milestone 1 stops at specs.
+This document describes the stack and runtime design.
 
 ## Recommended stack
 
-Use TypeScript for the rules engine, the authoritative server, and the browser client. Keep the engine as a pure package with no I/O: given a state and a command, it returns either a rejection or a new state plus events. Run the server on Node.js with Fastify for HTTP and the `ws` library for live play. Persist games in SQLite through a small data layer, which is enough for a private table on one VM and keeps Docker simple. Build the GUI with React and Vite, and draw the map, boards, and pieces as original SVG so the table can scale from a desktop window down toward a phone later. Package the server and the built client in one container image, and run it with docker-compose on the VM. Put Tailscale on the host, bind the published port to the Tailscale interface or to localhost plus Tailscale Serve, and do not expose the game on a public address.
+Use TypeScript for the rules engine, the authoritative server, and the browser client. Keep the engine as a pure package with no I/O: given a state and a command, it returns either a rejection or a new state plus events. Run the server on Node.js with Fastify for HTTP and the `ws` library for live play. Persist games in SQLite through a small data layer, which is enough for a private table on one VM and keeps Docker simple. Build the GUI with React and Vite, and draw the map, boards, and pieces as original SVG so the table can scale from a desktop window down toward a phone later. Package the server and the built client in one container image, and run it with docker-compose on the VM. Publish the port on localhost only and put Tailscale Serve in front of it on the host. Do not expose the game on a public address.
 
 Python plus a React client would also work, and the old starter used Flask, but one language lets the engine, protocol types, and UI share the same command and event definitions. That matters more than matching the discarded template.
 
@@ -51,20 +51,27 @@ For this private table, seat tokens issued at game creation are enough. Full acc
 
 SQLite stores games, seats, events, and snapshots. Write the event and the new snapshot in one transaction before broadcasting. On restart, reload unfinished games from the log. Keep a data volume in docker-compose so games survive container replacement.
 
-## Containerization plan
+## Containers
 
-Later milestones should add:
+One image holds the server, the engine, and the built client. `Dockerfile` builds the client in a first stage and copies the result into a slim Node runtime that runs as a non-root user. `docker-compose.yml` defines one `game` service with a named volume for SQLite, a restart policy, and a health check on `/api/health`.
 
-- A multi-stage Dockerfile: install, test, build the client, then a slim Node runtime that serves the API, WebSocket, and static files.
-- `docker-compose.yml` with one `game` service, a named volume for SQLite, restart policy, and health check.
-- Environment variables for port, data path, and public hostname. No secrets in the image.
-- The compose file should publish the port only on the Tailscale address or on `127.0.0.1`.
+Environment variables: `PORT`, `DATA_PATH`, `HOST`, and `ALLOWED_ORIGINS`. There are no secrets in the image.
 
-Do not add these files in Milestone 1.
+The game speaks plain HTTP and does not know how players reach it. Outside a container it listens on `127.0.0.1`. Inside one it listens on all of the container's interfaces, and compose publishes that port on the host's `127.0.0.1` only.
 
-## Tailscale access model
+See `docs/deployment.md` for how to run it.
 
-The VM joins the owner's tailnet. Players install Tailscale and open the MagicDNS name, for example `https://terra.<tailnet>.ts.net`. Tailscale Serve or a reverse proxy on the host terminates HTTPS on the tailnet. The game process must not listen on a public interface. Firewall rules should deny the game port on the public NIC. There is no public matchmaking and no internet exposure.
+## Access model
+
+Whatever carries players to the game runs on the host, in front of the loopback port, and provides HTTPS and the decision about who may connect.
+
+- **Tailscale Serve, the default.** Players join the owner's tailnet, or the owner shares the machine with them, and open the MagicDNS name. Only admitted devices can reach it.
+- **Cloudflare Tunnel with Access, for players who will not install Tailscale.** The tunnel forwards a hostname to the loopback port, and an Access policy limits it to named people. A tunnel without a policy is open to the internet and must not be used.
+- **Tailscale Funnel, as a fallback.** It is public, so the seat tokens are the only protection.
+
+Not used: router port forwarding, a self-run VPN, or a rented relay server.
+
+Because a tunnel can make the game reachable by people outside the group, the server does not rely on the network alone. Seat and spectator tokens are 32 random bytes, stored hashed, and sent in the first WebSocket message, never in a URL the proxy would log. WebSocket upgrades are checked against the Origin header. Game creation is rate-limited. Nothing is readable without a token.
 
 ## GUI
 
@@ -84,7 +91,7 @@ Art must be original or openly licensed. Use flat terrain colors, simple structu
 1. Rules specs. This milestone. It stops at specs and this proposal.
 2. Engine and tests. Implement the pure TypeScript engine against these specs. Cover setup, every action, leeching, towns, cults, faction abilities, and final scoring with scenario tests.
 3. GUI. Build the table client against a local server. Verify a full hot-seat or multi-browser game on desktop.
-4. Containers and Tailscale. Add the Dockerfile, compose file, volume, health check, and tailnet-only bind. Confirm the game is unreachable off the tailnet.
+4. Containers and access. Add the Dockerfile, compose file, volume, and health check, with the port published on loopback only. Confirm the game is reachable through Tailscale Serve and not otherwise.
 5. Art polish. Replace placeholder glyphs with original table art, improve readability, and only then consider a mobile layout pass.
 
 ## Reasons for these choices

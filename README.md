@@ -25,6 +25,7 @@ This is an unofficial fan implementation. It is not affiliated with, endorsed by
 - [Towns](openspec/specs/towns/spec.md)
 - [End-game scoring and tie-breakers](openspec/specs/endgame-scoring/spec.md)
 - [Edge cases](openspec/specs/edge-cases/spec.md)
+- [Running the table in a container](docs/deployment.md)
 - [Architecture proposal](docs/architecture.md)
 - [Sources](docs/sources.md)
 - [Rules decisions and open items](docs/rules-questions.md)
