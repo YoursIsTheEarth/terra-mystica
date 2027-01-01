@@ -1,0 +1,18 @@
+services:
+  game:
+    build: .
+    image: terra-mystica
+    restart: unless-stopped
+    # Published on this machine only. Other players reach it through Tailscale Serve or a Cloudflare Tunnel
+    # running on the host, never through an open port. See docs/deployment.md.
+    ports:
+      - "127.0.0.1:${PORT:-8787}:8787"
+    environment:
+      # Extra browser origins allowed to open the game socket, comma-separated. Needed only when a proxy
+      # in front of the game changes the Host header. Example: https://terra.example.ts.net
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+    volumes:
+      - games:/data
+
+volumes:
+  games:
