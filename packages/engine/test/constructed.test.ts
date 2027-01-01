@@ -1,12 +1,50 @@
 import { describe, expect, it } from "vitest";
-import { createGame, defaultConfig, readyGame, winners } from "../src/index.js";
+import { createGame, defaultConfig, FACTIONS, INTRO_FACTIONS, INTRO_SCORE_TILES, INTRO_SETUP, readyGame, winners } from "../src/index.js";
 import type { GameState } from "../src/types.js";
 import { act, declineLeeches, finish, nextTurn, ok, passRound, put, strip, table } from "./helpers.js";
 
 /** Spec scenarios that need a real board. Each one drives the engine instead of checking a constant. */
 describe("constructed boards", () => {
-  it("Intro setup rejected until its data exists", () => {
-    expect(() => createGame({ ...defaultConfig(4, 2), setupMode: "intro" })).toThrow("intro setup data is not available");
+  describe("intro setup", () => {
+    const intro = (players: number) => createGame({ ...defaultConfig(players, 2), setupMode: "intro" });
+
+    it("Intro setup uses flat 20", () => {
+      const state = intro(4);
+      expect(state.players.map((p) => p.faction)).toEqual(["witches", "nomads", "halflings", "mermaids"]);
+      expect(state.players.map((p) => p.vp)).toEqual([20, 20, 20, 20]);
+    });
+
+    it.each([2, 3, 4, 5])("Intro dwellings, tiles, and cards for %i players", (players) => {
+      const state = intro(players);
+      const setup = INTRO_SETUP[players];
+      expect(state.players.map((p) => p.faction)).toEqual(INTRO_FACTIONS[players]);
+      state.players.forEach((player, seat) => {
+        const hexes = setup.dwellings[player.faction!]!;
+        // Nomads start with three dwellings and everyone else here with two.
+        expect(hexes).toHaveLength(player.faction === "nomads" ? 3 : 2);
+        for (const hex of hexes) {
+          expect(state.hexes[hex]).toMatchObject({ owner: seat, building: "dwelling", terrain: FACTIONS[player.faction!].home });
+        }
+      });
+      const placed = Object.values(state.hexes).filter((cell) => cell.building).length;
+      expect(placed).toBe(players * 2 + 1);
+      expect(state.scoreTiles).toEqual(INTRO_SCORE_TILES);
+      expect(state.bonusRow).toHaveLength(players + 3);
+      expect(new Set(state.bonusRow).size).toBe(players + 3);
+    });
+
+    it("Intro game starts with the bonus-card draft, last seat first", () => {
+      let state = intro(4);
+      expect(state.pending).toEqual({ kind: "bonus", seat: 3 });
+      for (const seat of [3, 2, 1, 0]) state = act(state, { type: "chooseBonus", seat, card: state.bonusRow[0] });
+      expect(state.round).toBe(1);
+      expect(state.phase).toBe("actions");
+      expect(state.bonusRow).toHaveLength(3);
+      for (const card of state.bonusRow) expect(state.bonusCoins[card]).toBe(1);
+      // Nomads start with 2 workers and collect 4 from the dwelling track with three dwellings.
+      const cardWorkers: Record<string, number> = { BON5: 1, BON6: 2, BON7: 1 };
+      expect(state.players[1].workers).toBe(6 + (cardWorkers[state.players[1].bonus!] ?? 0));
+    });
   });
 
   it("Round 1 starts with income", () => {

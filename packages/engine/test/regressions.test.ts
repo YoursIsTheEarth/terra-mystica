@@ -323,19 +323,43 @@ describe("abilities", () => {
     expect(ok(state, { type: "special", seat: 0, action: "halflingsDig" })).toBe(false);
   });
 
-  it("the Darklings ordination is once per game, takes a chosen count, and is not an action", () => {
-    let state = game(["darklings", "witches"]);
-    state.players[0].stronghold = true;
-    state.players[0].workers = 9;
-    const priests = state.players[0].priests;
-    expect(ok(state, { type: "special", seat: 0, action: "darklingsPriests", count: 4 })).toBe(false);
-    state = act(state, { type: "special", seat: 0, action: "darklingsPriests", count: 2 });
+  it("the Halflings may put their stronghold dwelling on any hex dug that turn", () => {
+    const before = beforeStronghold("halflings", "plains");
+    before.hexes.E6.terrain = "wasteland";
+    let state = act(before, { type: "upgrade", seat: 0, hex: "E5", to: "stronghold" });
+    // The first spade stops E6 short of Plains. The other two make E4 Plains, and the dwelling goes there.
+    state = act(state, { type: "transform", seat: 0, hex: "E6", to: "desert" });
+    state = act(state, { type: "transform", seat: 0, hex: "E4", to: "plains" });
+    expect(ok(state, { type: "build", seat: 0, hex: "E6" })).toBe(false);
+    state = act(state, { type: "build", seat: 0, hex: "E4" });
+    expect(state.hexes.E4.building).toBe("dwelling");
+    // At most one dwelling.
+    expect(ok(state, { type: "build", seat: 0, hex: "E4" })).toBe(false);
+    expect(nextTurn(state).digAny).toBe(false);
+  });
+
+  it("the Darklings ordain workers when the stronghold is built, and only then", () => {
+    const before = beforeStronghold("darklings", "swamp");
+    const priests = before.players[0].priests;
+    expect(ok(before, { type: "upgrade", seat: 0, hex: "E5", to: "stronghold", priests: 4 })).toBe(false);
+    // The stronghold costs 4 of the 9 workers, so 6 cannot be ordained.
+    before.players[0].workers = 6;
+    expect(ok(before, { type: "upgrade", seat: 0, hex: "E5", to: "stronghold", priests: 3 })).toBe(false);
+    before.players[0].workers = 9;
+    const state = act(before, { type: "upgrade", seat: 0, hex: "E5", to: "stronghold", priests: 2 });
     expect(state.players[0].priests).toBe(priests + 2);
-    expect(state.players[0].workers).toBe(7);
-    expect(state.actionDone).toBe(false);
-    // A new round clears the once-per-round markers, but not this one.
-    state.players[0].used = {};
-    expect(ok(state, { type: "special", seat: 0, action: "darklingsPriests", count: 1 })).toBe(false);
+    expect(state.players[0].workers).toBe(9 - 4 - 2);
+    // There is no later chance: the old special action is gone.
+    expect(ok(nextTurn(state), { type: "special", seat: 0, action: "darklingsPriests" })).toBe(false);
+    const none = act(before, { type: "upgrade", seat: 0, hex: "E5", to: "stronghold" });
+    expect(none.players[0].priests).toBe(priests);
+  });
+
+  it("only the Darklings stronghold takes an ordination count", () => {
+    const nomads = beforeStronghold("nomads", "desert");
+    expect(ok(nomads, { type: "upgrade", seat: 0, hex: "E5", to: "stronghold", priests: 1 })).toBe(false);
+    const darklings = beforeStronghold("darklings", "swamp");
+    expect(ok(darklings, { type: "upgrade", seat: 0, hex: "E5", to: "temple", priests: 1 })).toBe(false);
   });
 });
 
@@ -414,6 +438,42 @@ describe("transform and build as one action", () => {
     // A6 is Wasteland next to A5.
     expect(ok(state, { type: "transform", seat: 0, hex: "A6", to: "wasteland" })).toBe(false);
     expect(ok(state, { type: "transform", seat: 0, hex: "A4", to: "wasteland" })).toBe(true);
+  });
+});
+
+describe("spade scoring tile and spadeReward", () => {
+  function digger(reward: "used" | "gained"): GameState {
+    const state = game();
+    clearBoard(state);
+    put(state, "A3", 0, "dwelling", "forest");
+    state.config = { ...state.config, spadeReward: reward };
+    state.scoreTiles[0] = "SCORE1";
+    state.players[0].bowls = [0, 0, 12];
+    state.players[0].workers = 9;
+    return state;
+  }
+
+  it("with `used`, the tile pays for spades that change a hex", () => {
+    const before = digger("used");
+    let state = act(before, { type: "powerAction", seat: 0, action: "spade2" });
+    expect(state.players[0].vp).toBe(before.players[0].vp);
+    // A2 is one spade from Forest. The second spade is never used.
+    state = nextTurn(act(state, { type: "transform", seat: 0, hex: "A2", to: "forest" }));
+    expect(state.players[0].vp).toBe(before.players[0].vp + 2);
+  });
+
+  it("with `gained`, the tile pays for every spade received, used or not", () => {
+    const before = digger("gained");
+    let state = act(before, { type: "powerAction", seat: 0, action: "spade2" });
+    expect(state.players[0].vp).toBe(before.players[0].vp + 4);
+    state = nextTurn(act(state, { type: "transform", seat: 0, hex: "A2", to: "forest" }));
+    expect(state.players[0].vp).toBe(before.players[0].vp + 4);
+  });
+
+  it("with `gained`, a bought spade pays once", () => {
+    const before = digger("gained");
+    const state = act(before, { type: "transform", seat: 0, hex: "A2", to: "forest" });
+    expect(state.players[0].vp).toBe(before.players[0].vp + 2);
   });
 });
 

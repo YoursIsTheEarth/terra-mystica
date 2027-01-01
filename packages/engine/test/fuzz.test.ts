@@ -7,7 +7,8 @@ describe("fuzz", () => {
     const stats = { games: 0, finished: 0, replayed: 0, steps: 0, byPlayers: { 2: 0, 3: 0, 4: 0, 5: 0 } as Record<number, number> };
     for (let seed = 1; seed <= 200; seed++) {
       const playerCount = 2 + (seed % 4);
-      const config = defaultConfig(playerCount, seed);
+      // Every tenth game uses the fixed introductory setup.
+      const config = { ...defaultConfig(playerCount, seed), setupMode: seed % 10 === 0 ? "intro" as const : "variable" as const };
       let state = createGame(config);
       const events = [];
       const rng = createRng(seed + 1000);

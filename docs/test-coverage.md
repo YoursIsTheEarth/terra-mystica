@@ -14,7 +14,9 @@ Each OpenSpec scenario is named by a Vitest test in `packages/engine/test/opensp
 | setup | Reverse bonus draft | setup > Reverse bonus draft |
 | setup | Default current-rulebook start | setup > Default current-rulebook start |
 | setup | Original 2012 start | setup > Original 2012 start |
-| setup | Intro setup rejected until its data exists | constructed boards > Intro setup rejected until its data exists |
+| setup | Intro setup uses flat 20 | constructed boards > intro setup > Intro setup uses flat 20 |
+| setup | Intro dwellings are placed | constructed boards > intro setup > Intro dwellings, tiles, and cards for N players |
+| setup | Intro scoring tiles and bonus cards | constructed boards > intro setup > Intro dwellings, tiles, and cards for N players |
 | setup | Two players have no dummy markers | setup > Two players have no dummy markers |
 | map | River hex cannot be built on | map > River hex cannot be built on |
 | map | Even-row neighbor offset | map > Even-row neighbor offset |
@@ -43,6 +45,8 @@ Each OpenSpec scenario is named by a Vitest test in `packages/engine/test/opensp
 | factions | Cultists gain a cult step | factions > Cultists gain a cult step |
 | factions | Witches ride needs existing Forest | factions > Witches ride needs existing Forest |
 | factions | Alchemists trade off turn | factions > Alchemists trade off turn |
+| factions | Halflings stronghold dwelling on a later hex | abilities > the Halflings may put their stronghold dwelling on any hex dug that turn |
+| factions | Darklings ordination only with the stronghold | abilities > the Darklings ordain workers when the stronghold is built, and only then |
 | factions | Engineers build two bridges in one round | factions > Engineers build two bridges in one round |
 | factions | Chaos Magicians double turn may pass | factions > Chaos Magicians double turn may pass |
 | factions | Sandstorm is not a spade | factions > Sandstorm is not a spade |
@@ -134,7 +138,7 @@ Each OpenSpec scenario is named by a Vitest test in `packages/engine/test/opensp
 
 - Faction costs and income arrays checks the cost tables, not a live paid upgrade for every faction.
 - "Two players have no dummy markers" and "Opponent resources visible" check the shape of the state. The engine has no dummy markers and no hidden player state to leak.
-- "Intro setup uses flat 20" cannot be tested until the intro data is transcribed. "Intro setup rejected until its data exists" checks that the option is refused.
+- The intro setup tests check every pictured dwelling against the faction's home terrain. They cannot check the transcription against the rulebook diagrams themselves.
 
 Scenarios that used to check a constant or a value the test had just set now drive the engine on a constructed board. They are in `packages/engine/test/constructed.test.ts`, with shared setup in `test/helpers.ts`.
 
@@ -150,6 +154,8 @@ Scenarios that used to check a constant or a value the test had just set now dri
 
 A second group covers the later fixes: transform and build as one action, free spades lost at the end of the turn, the Mermaids and Halflings stronghold effects applied when the stronghold is built, the Darklings ordination, leech capacity, the coin on leftover bonus cards after the first draft, the manual final-conversion window, the priest power action with an empty supply, and Giants on Wasteland.
 
+A third group covers the audit findings: the Halflings' stronghold dwelling on any hex dug that turn, the Darklings ordination as part of the stronghold upgrade, and the spade scoring tile under `spadeReward=gained`.
+
 Four older tests asserted the wrong behavior and were corrected: "One-step return", "Mermaid town across a river", "Alchemist power only for a used spade", and "Spade bonus cannot buy more spades".
 
 ## Fuzz
@@ -158,4 +164,4 @@ After every command the fuzz run also checks that no resource, score, or power b
 
 `fuzz > finishes 200 seeded games across 2-5 players and replay matches` runs seeds 1 through 200. Player count is `2 + (seed % 4)`, so each table size gets 50 games. Each finished game is replayed from its command events.
 
-`legalCommands` now offers conversions, sacrifice, Alchemist trades, bridges, tunneling, carpet flight, and the faction and tile special actions, so the fuzz games use them. A game may take up to 6000 commands.
+`legalCommands` now offers conversions, sacrifice, Alchemist trades, bridges, tunneling, carpet flight, and the faction and tile special actions, so the fuzz games use them. A game may take up to 6000 commands. Every tenth game uses the introductory setup.

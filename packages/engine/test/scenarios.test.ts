@@ -36,8 +36,12 @@ describe("setup", () => {
     expect(state.players[1].vp).toBe(15);
   });
 
-  it("rejects the intro setup until its data is transcribed", () => {
-    expect(() => createGame({ ...defaultConfig(4, 2), setupMode: "intro" })).toThrow("intro setup data is not available");
+  it("starts the intro setup at 20 with the pictured dwellings", () => {
+    const state = createGame({ ...defaultConfig(4, 2), setupMode: "intro" });
+    expect(state.players.map((p) => p.faction)).toEqual(["witches", "nomads", "halflings", "mermaids"]);
+    expect(state.players.every((p) => p.vp === 20)).toBe(true);
+    expect(state.hexes.E9).toMatchObject({ owner: 0, building: "dwelling" });
+    expect(state.hexes.I7).toMatchObject({ owner: 1, building: "dwelling" });
   });
 
   it("rejects a shared home terrain", () => {

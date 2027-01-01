@@ -1,6 +1,6 @@
 # Rules decisions
 
-Luke decided these items. The specs follow the decisions below. All rules questions are decided. One data item is open; see the end of this file.
+Luke decided these items. The specs follow the decisions below. All rules questions are decided.
 
 ## 1. Starting victory points
 
@@ -54,8 +54,16 @@ Decided. The spade scoring tile follows config flag `spadeReward`. With the defa
 
 Decided. With `finalConversion=auto`, the engine makes every bowl II sacrifice that yields a coin, with no player choice. Player-chosen sacrifice exists only with `finalConversion=manual`.
 
-## Open items
+## 14. Halflings stronghold dwelling
 
-### Intro setup data
+Decided. The one dwelling the Halflings may build with their 3 stronghold spades may go on any hex they transform in that action, not only the first. Confirmed by the owner.
 
-Decision 6 includes the fixed intro setup, but its data is not in the specs: the recommended factions for 2, 3, and 5 players, the pictured starting dwelling hexes, the scoring-tile order, and the bonus-card sets (rulebook p.4-5, p.8). The setup spec rejects the option until these are transcribed into map coordinates and tile ids.
+Rulebook p.10 says that with 2 gained spades the second space may not take a dwelling, and adds "the same is true when the Halflings build their Stronghold". Rulebook p.20, the Halflings' own rule, says "You may build a Dwelling on exactly one of these spaces". The faction rule on p.20 governs, and terra.snellman.net plays it this way.
+
+## 15. Darklings ordination timing
+
+Decided. The Darklings convert up to 3 workers into priests at the moment they build their stronghold. The chance does not carry over to a later turn.
+
+## Intro setup data
+
+The intro setup data that decision 6 needs is now in the setup spec. It was transcribed from the board diagrams on pages 5 and 6 of the Feuerland English rulebook, and every starting dwelling was checked to sit on its faction's home terrain. The round 6 scoring tile is inferred: the diagram covers its cult-bonus half.
