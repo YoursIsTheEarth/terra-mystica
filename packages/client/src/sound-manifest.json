@@ -1,0 +1,589 @@
+{
+  "project": "Terra Mystica digital board game sound effects",
+  "style": "A - Tabletop Organic",
+  "status": "Draft for Luke's review; not final until Luke signs off",
+  "format": {
+    "primary": ".ogg (Opus, mono, 48 kHz, about 48 kbps)",
+    "fallback": ".mp3 (mono, 48 kHz, 96 kbps)",
+    "folder": "sounds/"
+  },
+  "clientAssumptions": [
+    "The client provides mute and master volume controls.",
+    "suggestedVolume is a linear gain (0-1) applied on top of the master volume.",
+    "When several events land together, play the most important one rather than stacking all of them."
+  ],
+  "detectionNotes": {
+    "serverMessages": "After each accepted command the server sends { type: 'state', view, command, events }. A refused command returns { type: 'reject', reason }.",
+    "eventsArray": "The engine's events array holds only { type: 'command', detail: { cmd } }, so most sounds key off command.type (plus to / action / accept).",
+    "stateChanges": "These moments have no command of their own and must be detected by comparing view.state before and after an update: power leech offered (pending becomes { kind: 'leech' } for your seat), power moving between bowls (a player's bowls array changes), income (phase passes through 'income' at the start of a round), round end (round increases or phase becomes 'cleanup'), final scoring (phase becomes 'conversion', or finalScore runs when phase becomes 'over'), game over (phase becomes 'over'), cult advance (a player's cults values increase).",
+    "clientOnly": "ui-select, ui-cancel and your-turn-alert come from client UI state, not from the server. Your turn: the seat the game waits for (actingSeats() in packages/client/src/tray.ts) becomes one of your seats."
+  },
+  "sounds": {
+    "choose-faction": {
+      "ogg": "sounds/choose-faction.ogg",
+      "mp3": "sounds/choose-faction.mp3",
+      "durationSeconds": 0.38,
+      "suggestedVolume": 0.8,
+      "description": "Soft wooden token set down",
+      "source": "synthesized"
+    },
+    "build-dwelling": {
+      "ogg": "sounds/build-dwelling.ogg",
+      "mp3": "sounds/build-dwelling.mp3",
+      "durationSeconds": 0.44,
+      "suggestedVolume": 0.9,
+      "description": "Wooden dwelling set on the board (approved sample)",
+      "source": "synthesized, approved A sample"
+    },
+    "transform": {
+      "ogg": "sounds/transform.ogg",
+      "mp3": "sounds/transform.mp3",
+      "durationSeconds": 0.91,
+      "suggestedVolume": 0.9,
+      "description": "Two spade scoops in earth",
+      "source": "CC0 recording (shovel) + synthesis"
+    },
+    "upgrade-trading": {
+      "ogg": "sounds/upgrade-trading.ogg",
+      "mp3": "sounds/upgrade-trading.mp3",
+      "durationSeconds": 0.58,
+      "suggestedVolume": 0.9,
+      "description": "Dwelling knock plus a heavier knock",
+      "source": "synthesized"
+    },
+    "upgrade-temple": {
+      "ogg": "sounds/upgrade-temple.ogg",
+      "mp3": "sounds/upgrade-temple.mp3",
+      "durationSeconds": 0.82,
+      "suggestedVolume": 0.9,
+      "description": "Heavier wood/stone placement with kalimba tones",
+      "source": "synthesized"
+    },
+    "upgrade-sanctuary": {
+      "ogg": "sounds/upgrade-sanctuary.ogg",
+      "mp3": "sounds/upgrade-sanctuary.mp3",
+      "durationSeconds": 1.07,
+      "suggestedVolume": 0.95,
+      "description": "Temple sound, fuller, rising three-note figure",
+      "source": "synthesized"
+    },
+    "upgrade-stronghold": {
+      "ogg": "sounds/upgrade-stronghold.ogg",
+      "mp3": "sounds/upgrade-stronghold.mp3",
+      "durationSeconds": 0.97,
+      "suggestedVolume": 1.0,
+      "description": "Heavy low wood-and-stone thud with low marimba",
+      "source": "synthesized"
+    },
+    "bridge": {
+      "ogg": "sounds/bridge.ogg",
+      "mp3": "sounds/bridge.mp3",
+      "durationSeconds": 0.65,
+      "suggestedVolume": 0.9,
+      "description": "Two wooden planks laid down",
+      "source": "synthesized"
+    },
+    "advance-shipping": {
+      "ogg": "sounds/advance-shipping.ogg",
+      "mp3": "sounds/advance-shipping.mp3",
+      "durationSeconds": 0.74,
+      "suggestedVolume": 0.8,
+      "description": "Soft water lap and a small wooden tick",
+      "source": "synthesized"
+    },
+    "improve-dig": {
+      "ogg": "sounds/improve-dig.ogg",
+      "mp3": "sounds/improve-dig.mp3",
+      "durationSeconds": 0.48,
+      "suggestedVolume": 0.8,
+      "description": "Spade tap on stone plus kalimba",
+      "source": "synthesized"
+    },
+    "power-action-priest": {
+      "ogg": "sounds/power-action-priest.ogg",
+      "mp3": "sounds/power-action-priest.mp3",
+      "durationSeconds": 0.65,
+      "suggestedVolume": 0.8,
+      "description": "Soft power whoosh into a priest placement",
+      "source": "synthesized"
+    },
+    "power-action-workers": {
+      "ogg": "sounds/power-action-workers.ogg",
+      "mp3": "sounds/power-action-workers.mp3",
+      "durationSeconds": 0.61,
+      "suggestedVolume": 0.8,
+      "description": "Soft power whoosh into two wood taps",
+      "source": "synthesized"
+    },
+    "power-action-coins": {
+      "ogg": "sounds/power-action-coins.ogg",
+      "mp3": "sounds/power-action-coins.mp3",
+      "durationSeconds": 0.69,
+      "suggestedVolume": 0.8,
+      "description": "Soft power whoosh into coin clinks",
+      "source": "CC0 recording (coins) + synthesis"
+    },
+    "power-action-spade": {
+      "ogg": "sounds/power-action-spade.ogg",
+      "mp3": "sounds/power-action-spade.mp3",
+      "durationSeconds": 0.68,
+      "suggestedVolume": 0.8,
+      "description": "Soft power whoosh into a short dig",
+      "source": "CC0 recording (shovel) + synthesis"
+    },
+    "power-leech-offered": {
+      "ogg": "sounds/power-leech-offered.ogg",
+      "mp3": "sounds/power-leech-offered.mp3",
+      "durationSeconds": 0.72,
+      "suggestedVolume": 0.9,
+      "description": "Rising marimba question C5-F5 with token tap (approved sample)",
+      "source": "synthesized, approved A sample"
+    },
+    "power-leech-accepted": {
+      "ogg": "sounds/power-leech-accepted.ogg",
+      "mp3": "sounds/power-leech-accepted.mp3",
+      "durationSeconds": 0.72,
+      "suggestedVolume": 0.9,
+      "description": "Same marimba voice answering F5-C5 with token ticks",
+      "source": "synthesized"
+    },
+    "power-leech-declined": {
+      "ogg": "sounds/power-leech-declined.ogg",
+      "mp3": "sounds/power-leech-declined.mp3",
+      "durationSeconds": 0.45,
+      "suggestedVolume": 0.8,
+      "description": "Same marimba voice, muted and lower, F4-D4",
+      "source": "synthesized"
+    },
+    "power-move-bowls": {
+      "ogg": "sounds/power-move-bowls.ogg",
+      "mp3": "sounds/power-move-bowls.mp3",
+      "durationSeconds": 0.4,
+      "suggestedVolume": 0.6,
+      "description": "Three quiet token clicks",
+      "source": "synthesized"
+    },
+    "sacrifice": {
+      "ogg": "sounds/sacrifice.ogg",
+      "mp3": "sounds/sacrifice.mp3",
+      "durationSeconds": 0.65,
+      "suggestedVolume": 0.8,
+      "description": "Breathy flame puff with low warm tone",
+      "source": "synthesized"
+    },
+    "convert": {
+      "ogg": "sounds/convert.ogg",
+      "mp3": "sounds/convert.mp3",
+      "durationSeconds": 0.43,
+      "suggestedVolume": 0.7,
+      "description": "Token tick and a soft marimba note",
+      "source": "synthesized"
+    },
+    "alchemist": {
+      "ogg": "sounds/alchemist.ogg",
+      "mp3": "sounds/alchemist.mp3",
+      "durationSeconds": 0.47,
+      "suggestedVolume": 0.7,
+      "description": "Two marimba notes with a coin tick between",
+      "source": "synthesized"
+    },
+    "send-priest": {
+      "ogg": "sounds/send-priest.ogg",
+      "mp3": "sounds/send-priest.mp3",
+      "durationSeconds": 0.75,
+      "suggestedVolume": 0.9,
+      "description": "Priest set down plus two kalimba steps",
+      "source": "synthesized"
+    },
+    "advance-on-cult": {
+      "ogg": "sounds/advance-on-cult.ogg",
+      "mp3": "sounds/advance-on-cult.mp3",
+      "durationSeconds": 0.8,
+      "suggestedVolume": 0.9,
+      "description": "Kalimba G4-B4-D5 stepping up (approved sample)",
+      "source": "synthesized, approved A sample"
+    },
+    "cultist": {
+      "ogg": "sounds/cultist.ogg",
+      "mp3": "sounds/cultist.mp3",
+      "durationSeconds": 0.63,
+      "suggestedVolume": 0.8,
+      "description": "Two kalimba steps",
+      "source": "synthesized"
+    },
+    "income": {
+      "ogg": "sounds/income.ogg",
+      "mp3": "sounds/income.mp3",
+      "durationSeconds": 0.92,
+      "suggestedVolume": 0.85,
+      "description": "Coin clinks with a token tick",
+      "source": "CC0 recording (coins) + synthesis"
+    },
+    "choose-favor": {
+      "ogg": "sounds/choose-favor.ogg",
+      "mp3": "sounds/choose-favor.mp3",
+      "durationSeconds": 0.75,
+      "suggestedVolume": 0.9,
+      "description": "Tile slide and set down, kalimba chime",
+      "source": "synthesized"
+    },
+    "choose-town": {
+      "ogg": "sounds/choose-town.ogg",
+      "mp3": "sounds/choose-town.mp3",
+      "durationSeconds": 1.3,
+      "suggestedVolume": 1.0,
+      "description": "Warm rising C chord on marimba with a small kalimba sparkle",
+      "source": "synthesized"
+    },
+    "cult-spade": {
+      "ogg": "sounds/cult-spade.ogg",
+      "mp3": "sounds/cult-spade.mp3",
+      "durationSeconds": 0.6,
+      "suggestedVolume": 0.75,
+      "description": "Short quiet dig with a kalimba note",
+      "source": "CC0 recording (shovel) + synthesis"
+    },
+    "choose-bonus": {
+      "ogg": "sounds/choose-bonus.ogg",
+      "mp3": "sounds/choose-bonus.mp3",
+      "durationSeconds": 0.53,
+      "suggestedVolume": 0.85,
+      "description": "Card slide and card laid down",
+      "source": "CC0 recording (card) + synthesis"
+    },
+    "pass": {
+      "ogg": "sounds/pass.ogg",
+      "mp3": "sounds/pass.mp3",
+      "durationSeconds": 0.61,
+      "suggestedVolume": 0.85,
+      "description": "Card set down with a low marimba note",
+      "source": "CC0 recording (card) + synthesis"
+    },
+    "end-turn": {
+      "ogg": "sounds/end-turn.ogg",
+      "mp3": "sounds/end-turn.mp3",
+      "durationSeconds": 0.23,
+      "suggestedVolume": 0.5,
+      "description": "Very soft tick",
+      "source": "synthesized"
+    },
+    "round-end": {
+      "ogg": "sounds/round-end.ogg",
+      "mp3": "sounds/round-end.mp3",
+      "durationSeconds": 1.07,
+      "suggestedVolume": 0.9,
+      "description": "Two marimba notes down, G4 to C4",
+      "source": "synthesized"
+    },
+    "special": {
+      "ogg": "sounds/special.ogg",
+      "mp3": "sounds/special.mp3",
+      "durationSeconds": 0.57,
+      "suggestedVolume": 0.8,
+      "description": "Wood knock with a kalimba note",
+      "source": "synthesized"
+    },
+    "final-scoring": {
+      "ogg": "sounds/final-scoring.ogg",
+      "mp3": "sounds/final-scoring.mp3",
+      "durationSeconds": 1.52,
+      "suggestedVolume": 0.9,
+      "description": "Soft ascending marimba counting",
+      "source": "synthesized"
+    },
+    "game-over": {
+      "ogg": "sounds/game-over.ogg",
+      "mp3": "sounds/game-over.mp3",
+      "durationSeconds": 2.55,
+      "suggestedVolume": 1.0,
+      "description": "Short closing cadence and C chord",
+      "source": "synthesized"
+    },
+    "ui-select": {
+      "ogg": "sounds/ui-select.ogg",
+      "mp3": "sounds/ui-select.mp3",
+      "durationSeconds": 0.13,
+      "suggestedVolume": 0.6,
+      "description": "Tiny wood tick",
+      "source": "synthesized"
+    },
+    "ui-cancel": {
+      "ogg": "sounds/ui-cancel.ogg",
+      "mp3": "sounds/ui-cancel.mp3",
+      "durationSeconds": 0.14,
+      "suggestedVolume": 0.5,
+      "description": "Tiny lower wood tick",
+      "source": "synthesized"
+    },
+    "invalid-action": {
+      "ogg": "sounds/invalid-action.ogg",
+      "mp3": "sounds/invalid-action.mp3",
+      "durationSeconds": 0.28,
+      "suggestedVolume": 0.8,
+      "description": "Dull low wood knock (approved sample)",
+      "source": "synthesized, approved A sample"
+    },
+    "your-turn-alert": {
+      "ogg": "sounds/your-turn-alert.ogg",
+      "mp3": "sounds/your-turn-alert.mp3",
+      "durationSeconds": 1.35,
+      "suggestedVolume": 0.9,
+      "description": "Marimba C5-E5-G5 with kalimba sparkle (approved sample)",
+      "source": "synthesized, approved A sample"
+    }
+  },
+  "mapping": [
+    {
+      "event": "chooseFaction",
+      "kind": "engine command",
+      "sound": "choose-faction",
+      "detect": "command"
+    },
+    {
+      "event": "placeDwelling",
+      "kind": "engine command",
+      "sound": "build-dwelling",
+      "detect": "command"
+    },
+    {
+      "event": "chooseBonus",
+      "kind": "engine command",
+      "sound": "choose-bonus",
+      "detect": "command"
+    },
+    {
+      "event": "build",
+      "kind": "engine command",
+      "sound": "build-dwelling",
+      "detect": "command"
+    },
+    {
+      "event": "transform",
+      "kind": "engine command",
+      "sound": "transform",
+      "detect": "command (also tunnel/flight variants)"
+    },
+    {
+      "event": "upgrade to=trading",
+      "kind": "engine command",
+      "sound": "upgrade-trading",
+      "detect": "command"
+    },
+    {
+      "event": "upgrade to=temple",
+      "kind": "engine command",
+      "sound": "upgrade-temple",
+      "detect": "command"
+    },
+    {
+      "event": "upgrade to=sanctuary",
+      "kind": "engine command",
+      "sound": "upgrade-sanctuary",
+      "detect": "command"
+    },
+    {
+      "event": "upgrade to=stronghold",
+      "kind": "engine command",
+      "sound": "upgrade-stronghold",
+      "detect": "command"
+    },
+    {
+      "event": "powerAction action=bridge",
+      "kind": "engine command",
+      "sound": "bridge",
+      "detect": "command"
+    },
+    {
+      "event": "special action=engineerBridge",
+      "kind": "engine command",
+      "sound": "bridge",
+      "detect": "command"
+    },
+    {
+      "event": "advanceShipping",
+      "kind": "engine command",
+      "sound": "advance-shipping",
+      "detect": "command"
+    },
+    {
+      "event": "improveDig",
+      "kind": "engine command",
+      "sound": "improve-dig",
+      "detect": "command"
+    },
+    {
+      "event": "powerAction action=priest",
+      "kind": "engine command",
+      "sound": "power-action-priest",
+      "detect": "command"
+    },
+    {
+      "event": "powerAction action=workers",
+      "kind": "engine command",
+      "sound": "power-action-workers",
+      "detect": "command"
+    },
+    {
+      "event": "powerAction action=coins",
+      "kind": "engine command",
+      "sound": "power-action-coins",
+      "detect": "command"
+    },
+    {
+      "event": "powerAction action=spade1|spade2",
+      "kind": "engine command",
+      "sound": "power-action-spade",
+      "detect": "command"
+    },
+    {
+      "event": "pending.kind=leech for your seat",
+      "kind": "state change",
+      "sound": "power-leech-offered",
+      "detect": "state change: pending becomes leech and queue[0].seat is yours"
+    },
+    {
+      "event": "leech accept=true",
+      "kind": "engine command",
+      "sound": "power-leech-accepted",
+      "detect": "command"
+    },
+    {
+      "event": "leech accept=false",
+      "kind": "engine command",
+      "sound": "power-leech-declined",
+      "detect": "command"
+    },
+    {
+      "event": "bowls changed",
+      "kind": "state change",
+      "sound": "power-move-bowls",
+      "detect": "state change: optional layer after power gain/spend; skip if a more important sound plays"
+    },
+    {
+      "event": "sacrifice",
+      "kind": "engine command",
+      "sound": "sacrifice",
+      "detect": "command"
+    },
+    {
+      "event": "convert",
+      "kind": "engine command",
+      "sound": "convert",
+      "detect": "command"
+    },
+    {
+      "event": "alchemist",
+      "kind": "engine command",
+      "sound": "alchemist",
+      "detect": "command"
+    },
+    {
+      "event": "sendPriest",
+      "kind": "engine command",
+      "sound": "send-priest",
+      "detect": "command"
+    },
+    {
+      "event": "cult advance",
+      "kind": "state change",
+      "sound": "advance-on-cult",
+      "detect": "state change: a player's cults value increases (sendPriest, cultist, special bonusCult/favorCult/aurenCult, favor tiles)"
+    },
+    {
+      "event": "cultist",
+      "kind": "engine command",
+      "sound": "cultist",
+      "detect": "command; use advance-on-cult instead if a cult step happened"
+    },
+    {
+      "event": "phase income",
+      "kind": "state change",
+      "sound": "income",
+      "detect": "state change: phase passes through 'income' in beginRound()"
+    },
+    {
+      "event": "chooseFavor",
+      "kind": "engine command",
+      "sound": "choose-favor",
+      "detect": "command"
+    },
+    {
+      "event": "chooseTown",
+      "kind": "engine command",
+      "sound": "choose-town",
+      "detect": "command"
+    },
+    {
+      "event": "special action=mermaidTown",
+      "kind": "engine command",
+      "sound": "choose-town",
+      "detect": "command"
+    },
+    {
+      "event": "cultSpade",
+      "kind": "engine command",
+      "sound": "cult-spade",
+      "detect": "command"
+    },
+    {
+      "event": "pass",
+      "kind": "engine command",
+      "sound": "pass",
+      "detect": "command; if pass carries a card, choose-bonus may be layered"
+    },
+    {
+      "event": "endTurn",
+      "kind": "engine command",
+      "sound": "end-turn",
+      "detect": "command (optional, may be silent)"
+    },
+    {
+      "event": "round end",
+      "kind": "state change",
+      "sound": "round-end",
+      "detect": "state change: round increases or phase becomes 'cleanup'"
+    },
+    {
+      "event": "special (other faction actions)",
+      "kind": "engine command",
+      "sound": "special",
+      "detect": "command: sandstorm, ride, chaosDouble, giantsDig, swarmlingsTrade, aurenCult, bonusSpade, bonusCult, favorCult"
+    },
+    {
+      "event": "final scoring",
+      "kind": "state change",
+      "sound": "final-scoring",
+      "detect": "state change: phase becomes 'conversion' or scoring runs before 'over'"
+    },
+    {
+      "event": "phase=over",
+      "kind": "state change",
+      "sound": "game-over",
+      "detect": "state change: phase becomes 'over'; view.winners lists winners"
+    },
+    {
+      "event": "ui select",
+      "kind": "client event",
+      "sound": "ui-select",
+      "detect": "client only: tray item, hex or confirm"
+    },
+    {
+      "event": "ui cancel",
+      "kind": "client event",
+      "sound": "ui-cancel",
+      "detect": "client only: Cancel (Esc)"
+    },
+    {
+      "event": "reject",
+      "kind": "server message",
+      "sound": "invalid-action",
+      "detect": "server message type 'reject'"
+    },
+    {
+      "event": "your turn",
+      "kind": "client event",
+      "sound": "your-turn-alert",
+      "detect": "client only: acting seat becomes yours"
+    }
+  ]
+}

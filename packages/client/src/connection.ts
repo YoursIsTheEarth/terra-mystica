@@ -12,6 +12,7 @@ export interface Handlers {
   onSeats(seats: number[]): void;
   onView(view: TableView): void;
   onReject(reason: string): void;
+  onState?(view: TableView, command: import("@terra-mystica/engine").Command): void;
 }
 
 /** Joins a game and keeps the socket alive, re-joining with backoff whenever it drops. */
@@ -40,7 +41,10 @@ export function connect(gameId: string, tokens: string[], handlers: Handlers) {
       handlers.onSeats(message.seats);
       handlers.onView(message.view);
       handlers.onStatus("open");
-    } else if (message.type === "state" || message.type === "reset") {
+    } else if (message.type === "state") {
+      handlers.onView(message.view);
+      handlers.onState?.(message.view, message.command);
+    } else if (message.type === "reset") {
       handlers.onView(message.view);
     } else if (message.type === "reject") {
       handlers.onReject(message.reason);

@@ -1,9 +1,11 @@
-import type { Command } from "@terra-mystica/engine";
+import type { Command, GameState } from "@terra-mystica/engine";
 import type { TableView } from "@terra-mystica/protocol";
 import { useEffect, useRef, useState } from "react";
 import { connect, type Status } from "./connection";
 import type { GameRoute } from "./route";
+import { cuesForUpdate, playBest, playCue, unlockAudio } from "./sound";
 import { Table } from "./Table";
+import { waitingSeat } from "./tray";
 
 export function Game({ gameId, tokens }: GameRoute) {
   const [status, setStatus] = useState<Status>("connecting");
@@ -11,9 +13,35 @@ export function Game({ gameId, tokens }: GameRoute) {
   const [view, setView] = useState<TableView | null>(null);
   const [reject, setReject] = useState<string | null>(null);
   const connection = useRef<ReturnType<typeof connect>>(null);
+  const previous = useRef<GameState | null>(null);
+  const seatsRef = useRef<number[]>([]);
+  seatsRef.current = seats;
 
   useEffect(() => {
-    const opened = connect(gameId, tokens, { onStatus: setStatus, onSeats: setSeats, onView: setView, onReject: setReject });
+    const unlock = () => unlockAudio();
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
+
+  useEffect(() => {
+    const opened = connect(gameId, tokens, {
+      onStatus: setStatus,
+      onSeats: setSeats,
+      onView: setView,
+      onReject: (reason) => { setReject(reason); playCue("invalid-action"); },
+      onState: (next, command) => {
+        const before = previous.current;
+        playBest(cuesForUpdate(before, next.state, command, seatsRef.current));
+        const wasWaiting = before ? waitingSeat(before) : null;
+        const nowWaiting = waitingSeat(next.state);
+        if (nowWaiting !== null && nowWaiting !== wasWaiting && seatsRef.current.includes(nowWaiting)) playCue("your-turn-alert");
+        previous.current = next.state;
+      },
+    });
     connection.current = opened;
     return opened.stop;
   }, [gameId, tokens]);

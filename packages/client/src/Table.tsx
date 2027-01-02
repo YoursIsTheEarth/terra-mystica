@@ -1,7 +1,9 @@
 import type { Command } from "@terra-mystica/engine";
 import type { TableView } from "@terra-mystica/protocol";
 import { useEffect, useState } from "react";
+import { SpriteDefs } from "./art/SpriteDefs";
 import { MapView } from "./MapView";
+import { isMuted, playCue, setMuted } from "./sound";
 import { PlayerBoard } from "./PlayerBoard";
 import { SharedBoard } from "./SharedBoard";
 import { seatName } from "./labels";
@@ -20,6 +22,8 @@ interface Props {
 export function Table({ view, seats, connected, onCommand, onReset }: Props) {
   const { state, names, legal, winners, resetVotes } = view;
   const [selection, setSelection] = useState<{ version: number; key: string; hex?: string } | null>(null);
+  const [colorblind, setColorblind] = useState(() => localStorage.getItem("tm-colorblind") === "1");
+  const [muted, setMutedState] = useState(() => isMuted());
 
   useEffect(() => {
     const cancel = (event: KeyboardEvent) => { if (event.key === "Escape") setSelection(null); };
@@ -37,6 +41,7 @@ export function Table({ view, seats, connected, onCommand, onReset }: Props) {
 
   const send = (command: Command) => {
     setSelection(null);
+    playCue("ui-select");
     onCommand(command);
   };
   const clickHex = (hex: string) => {
@@ -56,10 +61,16 @@ export function Table({ view, seats, connected, onCommand, onReset }: Props) {
   };
   return (
     <main className="table">
+      <SpriteDefs />
       <header>
         <strong>{state.phase === "setup" ? "Setup" : `Round ${state.round} of 6`}</strong> · phase: {state.phase}
         {waiting !== null && <> · waiting for {seatName(state, names, waiting)}</>}
         {!seats.length && <> · you are a spectator</>}
+        <label className="toggle"><input type="checkbox" checked={colorblind} onChange={(event) => {
+          setColorblind(event.target.checked);
+          localStorage.setItem("tm-colorblind", event.target.checked ? "1" : "0");
+        }} /> Colorblind marks</label>
+        <button type="button" aria-pressed={muted} onClick={() => { const next = !muted; setMuted(next); setMutedState(next); }}>{muted ? "Unmute" : "Mute"}</button>
         {!over && (seats.length > 0 || resetVotes.length > 0) && (
           <span className="reset">
             {resetVotes.length > 0 && <>Reset votes {resetVotes.length} of {state.players.length}: {resetVotes.map((seat) => names[seat]).join(", ")} </>}
@@ -77,10 +88,10 @@ export function Table({ view, seats, connected, onCommand, onReset }: Props) {
         </section>
       )}
       <SharedBoard state={state} names={names} />
-      <MapView state={state} names={names} highlighted={new Set(selected?.commands.flatMap(targets))} onHex={clickHex} />
+      <MapView state={state} names={names} highlighted={new Set(selected?.commands.flatMap(targets))} colorblind={colorblind} onHex={clickHex} />
       <Tray
         view={view} seats={seats} groups={groups} selected={selected} choices={current?.hex && selected ? at(current.hex) : []}
-        onSelect={(key) => setSelection({ version: view.version, key })} onCancel={() => setSelection(null)} onSend={send}
+        onSelect={(key) => { playCue("ui-select"); setSelection({ version: view.version, key }); }} onCancel={() => { playCue("ui-cancel"); setSelection(null); }} onSend={send}
       />
       <section className="players" aria-label="Players">
         {state.players.map((player) => <PlayerBoard key={player.seat} player={player} name={names[player.seat]} acting={player.seat === waiting} hexes={state.hexes} />)}

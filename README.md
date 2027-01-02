@@ -27,6 +27,8 @@ This is an unofficial fan implementation. It is not affiliated with, endorsed by
 - [Edge cases](openspec/specs/edge-cases/spec.md)
 - [Running the table in a container](docs/deployment.md)
 - [How to play: a refresher](docs/how-to-play.md)
+- [Art credits](packages/client/public/art/CREDITS.md)
+- [Sound credits](packages/client/public/audio/CREDITS.md)
 - [Architecture proposal](docs/architecture.md)
 - [Sources](docs/sources.md)
 - [Rules decisions and open items](docs/rules-questions.md)
