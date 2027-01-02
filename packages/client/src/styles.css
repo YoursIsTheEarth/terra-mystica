@@ -68,15 +68,19 @@ button[aria-pressed="true"] { background: #22252a; color: #fff; }
 .player dd { margin: 0; }
 .tag { margin-left: 6px; padding: 0 6px; border-radius: 3px; background: #22252a; color: #fff; font-size: 12px; }
 
-.scoring .current { background: #fbe6c8; font-weight: 600; }
+.scoring .current { outline: 3px solid #d08a1e; outline-offset: 1px; border-radius: 6px; }
 .used { color: #75787e; text-decoration: line-through; }
-.cults { width: 100%; margin-bottom: 12px; border-collapse: collapse; }
-.cults th, .cults td { border: 1px solid #e3e0d8; padding: 0 4px; height: 22px; text-align: center; font-weight: normal; }
+.tile-row .used { opacity: 0.4; text-decoration: none; }
+.cult-board { display: block; width: 100%; height: auto; margin-bottom: 12px; }
 .chip { display: inline-block; min-width: 16px; margin: 0 1px; border-radius: 3px; color: #fff; font-size: 12px; }
 .sprite-defs { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .sprite-defs svg { width: 1px; height: 1px; }
-.tile-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; list-style: none; }
-.tile-row li, .tile { display: inline-flex; align-items: center; }
+/* Tiles carry their own text, so each gets a third of the column and scales with it. */
+.tile-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0; list-style: none; }
+.tile-row li { text-align: center; line-height: 1.2; }
+.tile-row svg, .tile svg { display: block; width: 100%; height: auto; }
+.tile { display: inline-block; width: 84px; }
+.player .tile-row { grid-template-columns: repeat(auto-fill, 84px); }
 .faction-board svg { width: 100%; height: auto; display: block; }
 .bowls-art { width: 180px; height: 50px; }
 .toggle { margin-left: 12px; }

@@ -1,7 +1,7 @@
 import type { Building, GameState, PlayerState } from "@terra-mystica/engine";
 import { useEffect, useState } from "react";
 import { boardWithPiecesTaken } from "./art/factionBoard";
-import { SymbolUse } from "./art/SpriteDefs";
+import { Art, CARD_BOX, SymbolUse, TILE_BOX } from "./art/SpriteDefs";
 import { tileTooltip } from "./art/tooltips";
 import { bonusLabel, CULT_NAMES, CULTS, FACTION_NAMES, favorLabel, playerColor, townLabel } from "./labels";
 
@@ -62,10 +62,9 @@ export function PlayerBoard({ player, name, acting, hexes }: Props) {
 
 function Tile({ id, kind, label, tip }: { id: string; kind: "bonus" | "favor" | "town"; label: string; tip?: string }) {
   const text = tileTooltip(tip ?? id);
-  const box = kind === "bonus" ? { w: 36, h: 48, vb: "-55 -75 110 150" } : { w: 40, h: 40, vb: "-60 -60 120 120" };
   return (
     <span className="tile" title={text}>
-      <svg viewBox={box.vb} width={box.w} height={box.h} aria-label={text}><use href={`#${id}`} /></svg>
+      <Art id={id} box={kind === "bonus" ? CARD_BOX : TILE_BOX} label={text} />
       <span className="sr-only">{label}</span>
     </span>
   );
