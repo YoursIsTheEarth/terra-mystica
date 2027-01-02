@@ -7,6 +7,9 @@ import type { CreateGameRequest, CreateGameResponse, TableView } from "@terra-my
 import { parseCommand } from "./commands.js";
 
 interface Game {
+  config: GameConfig;
+  /** Seats that want the table reset. Kept in memory only, so a restart clears the votes. */
+  resetVotes: Set<number>;
   names: string[];
   seatHashes: string[];
   spectatorHash: string;
@@ -75,8 +78,11 @@ export class Games {
   }
 
   view(gameId: string, seats: number[]): TableView {
-    const { names, version, state, legal } = this.#get(gameId);
-    return { gameId, names, version, state, legal: legal.filter((cmd) => seats.includes(cmd.seat)), winners: winners(state) };
+    const { names, version, state, legal, resetVotes } = this.#get(gameId);
+    return {
+      gameId, names, version, state, legal: legal.filter((cmd) => seats.includes(cmd.seat)), winners: winners(state),
+      resetVotes: [...resetVotes].sort((a, b) => a - b),
+    };
   }
 
   /** Applies and saves one command from someone who controls `seats`. A refusal changes nothing. */
@@ -94,6 +100,33 @@ export class Games {
     game.state = state;
     game.legal = legal;
     return { ok: true, command, events };
+  }
+
+  /**
+   * Records or withdraws the reset vote of `seats`. The table starts again, with the same seats, tokens and options
+   * but a new seed, once every seat has voted, or on the first vote when the game is over.
+   */
+  voteReset(gameId: string, seats: number[], vote: boolean): void {
+    const game = this.#get(gameId);
+    for (const seat of seats) {
+      if (vote) game.resetVotes.add(seat);
+      else game.resetVotes.delete(seat);
+    }
+    const agreed = game.state.phase === "over" ? game.resetVotes.size > 0 : game.resetVotes.size === game.seatHashes.length;
+    if (!agreed) return;
+    const config = { ...game.config, seed: randomInt(2 ** 32) };
+    const state = createGame(config);
+    this.#db.exec("BEGIN");
+    try {
+      this.#db.prepare("DELETE FROM commands WHERE game_id = ?").run(gameId);
+      this.#db.prepare("UPDATE games SET config = ?, snapshot = ?, version = 0 WHERE id = ?").run(JSON.stringify(config), JSON.stringify(state), gameId);
+      this.#db.exec("COMMIT");
+    } catch (error) {
+      if (this.#db.isTransaction) this.#db.exec("ROLLBACK");
+      throw error;
+    }
+    Object.assign(game, { config, state, version: 0, legal: legalCommands(state) });
+    game.resetVotes.clear();
   }
 
   /** Recomputes the state from the config and the command log, without the snapshot. Throws if the log does not replay. */
@@ -146,6 +179,7 @@ export class Games {
       if (Number(row.version) !== Number(count)) throw new Error(`version ${row.version} does not match ${count} logged commands`);
       if (JSON.stringify(state) !== JSON.stringify(JSON.parse(row.snapshot))) throw new Error("snapshot does not match the command log");
       game = {
+        config: JSON.parse(row.config), resetVotes: new Set(),
         names: JSON.parse(row.names), seatHashes: JSON.parse(row.seat_hashes), spectatorHash: row.spectator_hash,
         version: Number(row.version), state, legal: legalCommands(state),
       };

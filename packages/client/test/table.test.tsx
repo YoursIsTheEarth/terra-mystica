@@ -9,10 +9,11 @@ afterEach(cleanup);
 
 function show(state: GameState, seats = [0, 1], change: Partial<TableView> = {}) {
   const onCommand = vi.fn();
+  const onReset = vi.fn();
   const legal = legalCommands(state).filter((cmd) => seats.includes(cmd.seat));
-  const view: TableView = { gameId: "g1", names: ["Ann", "Bob"], version: 1, state, legal, winners: winners(state), ...change };
-  render(<Table view={view} seats={seats} connected onCommand={onCommand} />);
-  return { onCommand, legal, tray: within(screen.getByRole("region", { name: "Commands" })) };
+  const view: TableView = { gameId: "g1", names: ["Ann", "Bob"], version: 1, state, legal, winners: winners(state), resetVotes: [], ...change };
+  render(<Table view={view} seats={seats} connected onCommand={onCommand} onReset={onReset} />);
+  return { onCommand, onReset, legal, tray: within(screen.getByRole("region", { name: "Commands" })) };
 }
 
 const highlighted = () => [...document.querySelectorAll(".hex.target")].map((hex) => hex.getAttribute("data-hex")).sort();
@@ -101,4 +102,44 @@ test("the finished game shows final points and the winner", () => {
   const best = Math.max(...state.players.map((player) => player.vp));
   expect(panel.getByRole("heading").textContent).toMatch(/Winners?: /);
   expect(panel.getAllByRole("listitem")[0].textContent).toContain(`${best} VP`);
+});
+
+test("one seat of two votes to reset without a prompt, and can withdraw the vote", () => {
+  const confirm = vi.spyOn(window, "confirm");
+  const { onReset } = show(readyGame(["witches", "nomads"]), [0]);
+  fireEvent.click(screen.getByRole("button", { name: "Vote to reset the game" }));
+  expect(onReset.mock.calls).toEqual([[true]]);
+  expect(confirm).not.toHaveBeenCalled();
+  cleanup();
+
+  const voted = show(readyGame(["witches", "nomads"]), [0], { resetVotes: [0] });
+  expect(screen.getByText(/Reset votes 1 of 2: Ann/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Withdraw reset vote" }));
+  expect(voted.onReset.mock.calls).toEqual([[false]]);
+});
+
+test("a vote that would reset the table asks first", () => {
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
+  // Bob has voted, so Ann's vote is the last one. A hot-seat browser holding every seat is in the same position.
+  const { onReset } = show(readyGame(["witches", "nomads"]), [0], { resetVotes: [1] });
+  fireEvent.click(screen.getByRole("button", { name: "Vote to reset the game" }));
+  expect(onReset).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Vote to reset the game" }));
+  expect(onReset.mock.calls).toEqual([[true]]);
+  expect(confirm).toHaveBeenCalledTimes(2);
+});
+
+test("a finished game offers a new game to players, and spectators get no reset control", () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  const state = { ...readyGame(["witches", "nomads"]), phase: "over" as const };
+  const { onReset } = show(state, [1]);
+  fireEvent.click(screen.getByRole("button", { name: "Start a new game at this table" }));
+  expect(onReset.mock.calls).toEqual([[true]]);
+  cleanup();
+
+  show(state, []);
+  expect(screen.queryByRole("button", { name: /new game|reset/i })).toBeNull();
+  cleanup();
+  show(readyGame(["witches", "nomads"]), []);
+  expect(screen.queryByRole("button", { name: /new game|reset/i })).toBeNull();
 });

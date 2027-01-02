@@ -13,10 +13,12 @@ interface Props {
   seats: number[];
   connected: boolean;
   onCommand(command: Command): void;
+  /** Sets the reset vote of every seat held here. */
+  onReset(vote: boolean): void;
 }
 
-export function Table({ view, seats, connected, onCommand }: Props) {
-  const { state, names, legal, winners } = view;
+export function Table({ view, seats, connected, onCommand, onReset }: Props) {
+  const { state, names, legal, winners, resetVotes } = view;
   const [selection, setSelection] = useState<{ version: number; key: string; hex?: string } | null>(null);
 
   useEffect(() => {
@@ -44,12 +46,26 @@ export function Table({ view, seats, connected, onCommand }: Props) {
   };
 
   const waiting = waitingSeat(state);
+  const over = state.phase === "over";
+  const voted = seats.length > 0 && seats.every((seat) => resetVotes.includes(seat));
+  // After the game one vote is enough. During it every seat must agree.
+  const decisive = over || state.players.every(({ seat }) => seats.includes(seat) || resetVotes.includes(seat));
+  const reset = () => {
+    if (voted) onReset(false);
+    else if (!decisive || window.confirm("Reset the table? The current game is discarded for everyone and a new one starts.")) onReset(true);
+  };
   return (
     <main className="table">
       <header>
         <strong>{state.phase === "setup" ? "Setup" : `Round ${state.round} of 6`}</strong> · phase: {state.phase}
         {waiting !== null && <> · waiting for {seatName(state, names, waiting)}</>}
         {!seats.length && <> · you are a spectator</>}
+        {!over && (seats.length > 0 || resetVotes.length > 0) && (
+          <span className="reset">
+            {resetVotes.length > 0 && <>Reset votes {resetVotes.length} of {state.players.length}: {resetVotes.map((seat) => names[seat]).join(", ")} </>}
+            {connected && seats.length > 0 && <button onClick={reset}>{voted ? "Withdraw reset vote" : "Vote to reset the game"}</button>}
+          </span>
+        )}
       </header>
       {state.phase === "over" && (
         <section className="game-over" aria-label="Game over">
@@ -57,6 +73,7 @@ export function Table({ view, seats, connected, onCommand }: Props) {
           <ol>
             {[...state.players].sort((a, b) => b.vp - a.vp).map(({ seat, vp }) => <li key={seat}>{seatName(state, names, seat)}: {vp} VP</li>)}
           </ol>
+          {connected && seats.length > 0 && <button onClick={reset}>Start a new game at this table</button>}
         </section>
       )}
       <SharedBoard state={state} names={names} />

@@ -17,6 +17,7 @@ button[aria-pressed="true"] { background: #22252a; color: #fff; }
 
 .table { display: grid; grid-template-columns: 290px minmax(500px, 1fr) 320px; gap: 12px; padding: 12px; align-items: start; }
 .table > header, .game-over, .players { grid-column: 1 / -1; }
+.reset { float: right; }
 .game-over, .shared, .tray, .player { background: #fff; border: 1px solid #d3d0c7; border-radius: 6px; padding: 10px; }
 
 .map { width: 100%; }

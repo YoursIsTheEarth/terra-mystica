@@ -124,4 +124,37 @@ describe("games", () => {
     play(gameId, 1);
     expect(games.view(gameId, BOTH).version).toBe(16);
   });
+
+  it("resets a running game only when every seat has voted, and keeps the tokens", () => {
+    const { gameId, seatTokens } = games.create({ playerCount: 2, config: { seed: 7, setupMode: "intro" } });
+    play(gameId, 6);
+    games.voteReset(gameId, [0], true);
+    expect(games.view(gameId, BOTH)).toMatchObject({ version: 6, resetVotes: [0] });
+    games.voteReset(gameId, [0], false);
+    games.voteReset(gameId, [1], true);
+    expect(games.view(gameId, BOTH)).toMatchObject({ version: 6, resetVotes: [1] });
+
+    games.voteReset(gameId, [0], true);
+    const fresh = games.view(gameId, BOTH);
+    expect(fresh).toMatchObject({ version: 0, resetVotes: [] });
+    expect(games.join(gameId, [seatTokens[1]])).toEqual([1]);
+
+    // The reset is saved: the old log is gone, and play continues after a restart.
+    play(gameId, 3);
+    games.close();
+    games = new Games(path);
+    expect(games.view(gameId, BOTH).version).toBe(3);
+    expect(games.rebuild(gameId)).toEqual(games.view(gameId, BOTH).state);
+  });
+
+  it("resets a finished game on one vote, with a new random setup", () => {
+    const { gameId } = games.create({ playerCount: 2, config: { seed: 7 } });
+    const before = games.view(gameId, BOTH).state;
+    while (games.view(gameId, BOTH).state.phase !== "over") play(gameId, 1);
+    games.voteReset(gameId, [1], true);
+    const after = games.view(gameId, BOTH);
+    expect(after).toMatchObject({ version: 0, resetVotes: [], winners: [] });
+    expect(after.state.phase).toBe(before.phase);
+    expect(after.state).not.toEqual(before);
+  });
 });

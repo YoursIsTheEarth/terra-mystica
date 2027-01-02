@@ -39,6 +39,11 @@ export type ClientMessage =
   | { type: "join"; gameId: string; tokens: string[] }
   /** `clientSeq` rises by one per command from this socket. The server ignores a repeat. */
   | { type: "command"; clientSeq: number; command: Command }
+  /**
+   * Sets the reset vote of every seat this socket controls. The table starts again, with the same seats, links and
+   * options, once every seat has voted, or on the first vote when the game is over. Spectators cannot vote.
+   */
+  | { type: "reset"; vote: boolean }
   | { type: "ping" };
 
 // ---- WebSocket, server to client ----
@@ -53,6 +58,8 @@ export interface TableView {
   legal: Command[];
   /** Winning seats once the game is over, otherwise empty. */
   winners: number[];
+  /** Seats that have voted to reset the table. */
+  resetVotes: number[];
 }
 
 export type ServerMessage =
@@ -62,4 +69,6 @@ export type ServerMessage =
   | { type: "state"; view: TableView; command: Command; events: GameEvent[] }
   /** The command was refused and the state is unchanged. `clientSeq` is absent when the join itself failed. */
   | { type: "reject"; clientSeq?: number; reason: string }
+  /** Sent to every socket in the game when a reset vote changes or the table has been reset. */
+  | { type: "reset"; view: TableView }
   | { type: "pong" };

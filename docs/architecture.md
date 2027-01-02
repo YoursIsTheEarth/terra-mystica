@@ -40,10 +40,12 @@ Use a small JSON protocol over WebSocket, with HTTPS for login-less join on the 
 
 Suggested messages:
 
-- Client to server: `join`, `command`, `ping`.
-- Server to client: `welcome`, `state`, `event`, `reject`, `pong`.
+- Client to server: `join`, `command`, `reset`, `ping`.
+- Server to client: `welcome`, `state`, `event`, `reject`, `reset`, `pong`.
 
 A command names the game, the acting seat, a client sequence number, and a typed payload such as `transformAndBuild`, `upgrade`, `leech`, or `pass`. The server ignores duplicate sequence numbers from the same seat. Spectators may join read-only.
+
+A table can be reset in place, keeping its seats, links, and options and drawing a new random setup. During a game every seat must vote for it, and a vote can be withdrawn. Once the game is over one seat's vote is enough. Spectators cannot vote. Votes are not saved, so a server restart clears them.
 
 For this private table, seat tokens issued at game creation are enough. Full accounts can wait. Tokens must not be guessable.
 

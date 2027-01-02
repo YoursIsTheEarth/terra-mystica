@@ -34,7 +34,7 @@ test("creates a game, lists the links, plays hot-seat, and shows a dismissible r
   const state = createGame(defaultConfig(2));
   act(() => {
     socket.onopen!();
-    const view = { gameId: "g1", names: ["Ann", "Player 2"], version: 0, state, legal: legalCommands(state), winners: [] };
+    const view = { gameId: "g1", names: ["Ann", "Player 2"], version: 0, state, legal: legalCommands(state), winners: [], resetVotes: [] };
     socket.onmessage!({ data: JSON.stringify({ type: "welcome", seats: [0, 1], view }) });
   });
   expect(JSON.parse(socket.sent[0])).toEqual({ type: "join", gameId: "g1", tokens: ["t0", "t1"] });
