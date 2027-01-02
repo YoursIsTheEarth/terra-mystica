@@ -1,0 +1,155 @@
+{
+  "note": "Hover tooltip text for base-game tiles. Tiles stay small in the UI; show this text on hover. Source: packages/client/src/labels.ts, tile ids from packages/engine/src/data.ts.",
+  "scoringTiles": {
+    "SCORE1": {
+      "action": "2 VP per spade",
+      "cultBonus": "1 coin per Earth step",
+      "tooltip": "Scoring tile 1: 2 VP per spade. Cult bonus: 1 coin per Earth step."
+    },
+    "SCORE2": {
+      "action": "5 VP per town",
+      "cultBonus": "1 spade per 4 Earth",
+      "tooltip": "Scoring tile 2: 5 VP per town. Cult bonus: 1 spade per 4 Earth."
+    },
+    "SCORE3": {
+      "action": "2 VP per dwelling",
+      "cultBonus": "1 priest per 4 Water",
+      "tooltip": "Scoring tile 3: 2 VP per dwelling. Cult bonus: 1 priest per 4 Water."
+    },
+    "SCORE4": {
+      "action": "5 VP per stronghold or sanctuary",
+      "cultBonus": "1 worker per 2 Fire",
+      "tooltip": "Scoring tile 4: 5 VP per stronghold or sanctuary. Cult bonus: 1 worker per 2 Fire."
+    },
+    "SCORE5": {
+      "action": "2 VP per dwelling",
+      "cultBonus": "4 power per 4 Fire",
+      "tooltip": "Scoring tile 5: 2 VP per dwelling. Cult bonus: 4 power per 4 Fire."
+    },
+    "SCORE6": {
+      "action": "3 VP per trading house",
+      "cultBonus": "1 spade per 4 Water",
+      "tooltip": "Scoring tile 6: 3 VP per trading house. Cult bonus: 1 spade per 4 Water."
+    },
+    "SCORE7": {
+      "action": "5 VP per stronghold or sanctuary",
+      "cultBonus": "1 worker per 2 Air",
+      "tooltip": "Scoring tile 7: 5 VP per stronghold or sanctuary. Cult bonus: 1 worker per 2 Air."
+    },
+    "SCORE8": {
+      "action": "3 VP per trading house",
+      "cultBonus": "1 spade per 4 Air",
+      "tooltip": "Scoring tile 8: 3 VP per trading house. Cult bonus: 1 spade per 4 Air."
+    }
+  },
+  "bonusCards": {
+    "BON1": {
+      "text": "2 coins; 1 free spade each round",
+      "tooltip": "Bonus card 1: 2 coins; 1 free spade each round."
+    },
+    "BON2": {
+      "text": "4 coins; 1 cult step each round",
+      "tooltip": "Bonus card 2: 4 coins; 1 cult step each round."
+    },
+    "BON3": {
+      "text": "6 coins",
+      "tooltip": "Bonus card 3: 6 coins."
+    },
+    "BON4": {
+      "text": "3 power; shipping +1",
+      "tooltip": "Bonus card 4: 3 power; shipping +1."
+    },
+    "BON5": {
+      "text": "1 worker, 3 power",
+      "tooltip": "Bonus card 5: 1 worker, 3 power."
+    },
+    "BON6": {
+      "text": "2 workers; pass: 4 VP for stronghold, 4 VP for sanctuary",
+      "tooltip": "Bonus card 6: 2 workers; pass: 4 VP for stronghold, 4 VP for sanctuary."
+    },
+    "BON7": {
+      "text": "1 worker; pass: 2 VP per trading house",
+      "tooltip": "Bonus card 7: 1 worker; pass: 2 VP per trading house."
+    },
+    "BON8": {
+      "text": "1 priest",
+      "tooltip": "Bonus card 8: 1 priest."
+    },
+    "BON9": {
+      "text": "2 coins; pass: 1 VP per dwelling",
+      "tooltip": "Bonus card 9: 2 coins; pass: 1 VP per dwelling."
+    }
+  },
+  "favorTiles": {
+    "FAV1": {
+      "text": "Fire +3",
+      "tooltip": "Favor tile 1: Fire +3."
+    },
+    "FAV2": {
+      "text": "Water +3",
+      "tooltip": "Favor tile 2: Water +3."
+    },
+    "FAV3": {
+      "text": "Earth +3",
+      "tooltip": "Favor tile 3: Earth +3."
+    },
+    "FAV4": {
+      "text": "Air +3",
+      "tooltip": "Favor tile 4: Air +3."
+    },
+    "FAV5": {
+      "text": "Fire +2; towns need power 6",
+      "tooltip": "Favor tile 5: Fire +2; towns need power 6."
+    },
+    "FAV6": {
+      "text": "Water +2; 1 cult step each round",
+      "tooltip": "Favor tile 6: Water +2; 1 cult step each round."
+    },
+    "FAV7": {
+      "text": "Earth +2; income 1 worker, 1 power",
+      "tooltip": "Favor tile 7: Earth +2; income 1 worker, 1 power."
+    },
+    "FAV8": {
+      "text": "Air +2; income 4 power",
+      "tooltip": "Favor tile 8: Air +2; income 4 power."
+    },
+    "FAV9": {
+      "text": "Fire +1; income 3 coins",
+      "tooltip": "Favor tile 9: Fire +1; income 3 coins."
+    },
+    "FAV10": {
+      "text": "Water +1; 3 VP per trading house built",
+      "tooltip": "Favor tile 10: Water +1; 3 VP per trading house built."
+    },
+    "FAV11": {
+      "text": "Earth +1; 2 VP per dwelling built",
+      "tooltip": "Favor tile 11: Earth +1; 2 VP per dwelling built."
+    },
+    "FAV12": {
+      "text": "Air +1; pass: 2/3/3/4 VP for 1/2/3/4 trading houses",
+      "tooltip": "Favor tile 12: Air +1; pass: 2/3/3/4 VP for 1/2/3/4 trading houses."
+    }
+  },
+  "townTiles": {
+    "coins": {
+      "text": "5 VP, 6 coins",
+      "tooltip": "Town tile: 5 VP, 6 coins."
+    },
+    "workers": {
+      "text": "7 VP, 2 workers",
+      "tooltip": "Town tile: 7 VP, 2 workers."
+    },
+    "priest": {
+      "text": "9 VP, 1 priest",
+      "tooltip": "Town tile: 9 VP, 1 priest."
+    },
+    "power": {
+      "text": "6 VP, 8 power",
+      "tooltip": "Town tile: 6 VP, 8 power."
+    },
+    "cults": {
+      "text": "8 VP, 1 step on each cult",
+      "tooltip": "Town tile: 8 VP, 1 step on each cult."
+    }
+  }
+}

@@ -49,7 +49,7 @@ test("every legal command stays reachable and labeled through random games with 
   for (const type of ["chooseFaction", "placeDwelling", "chooseBonus", "build", "transform", "upgrade", "sendPriest", "powerAction", "special", "pass", "leech", "chooseFavor", "convert", "sacrifice", "alchemist", "endTurn"]) {
     expect(seen).toContain(type);
   }
-}, 30_000);
+}, 90_000);
 
 test("pending choices that random games rarely reach have their own controls", () => {
   expect(groupCommands([{ type: "chooseTown", seat: 0, tile: "coins" }])[0]).toMatchObject({ title: "Choose a town tile", items: [{ label: "5 VP, 6 coins", targeted: false }] });

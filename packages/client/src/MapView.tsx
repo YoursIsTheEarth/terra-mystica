@@ -1,27 +1,19 @@
-import type { Building, GameState } from "@terra-mystica/engine";
+import type { GameState } from "@terra-mystica/engine";
 import type { KeyboardEvent } from "react";
-import { BUILDING_NAMES, playerColor, seatName, TERRAIN_COLORS } from "./labels";
+import { SymbolUse } from "./art/SpriteDefs";
+import { BUILDING_NAMES, playerColor, seatName } from "./labels";
 import { HEX_POINTS, hexCenter, MAP, MAP_HEIGHT, MAP_WIDTH } from "./layout";
-
-/** Original glyphs, drawn around the hex center. */
-const GLYPHS: Record<Building, string> = {
-  dwelling: "M-8,8 V-2 L0,-10 L8,-2 V8 Z",
-  trading: "M-13,9 V-3 L-7,-10 L-1,-3 H13 V9 Z",
-  temple: "M-13,-3 L0,-13 L13,-3 H9 V6 H13 V10 H-13 V6 H-9 V-3 Z",
-  stronghold: "M-13,11 V-12 H-7 V-7 H-3 V-12 H3 V-7 H7 V-12 H13 V11 Z",
-  sanctuary: "M0,-15 L5,-5 L15,0 L5,5 L0,15 L-5,5 L-15,0 L-5,-5 Z",
-};
 
 interface Props {
   state: GameState;
   names: string[];
   highlighted: Set<string>;
+  colorblind: boolean;
   onHex(hex: string): void;
 }
 
-export function MapView({ state, names, highlighted, onHex }: Props) {
+export function MapView({ state, names, highlighted, colorblind, onHex }: Props) {
   const riverTowns = new Set(state.players.flatMap((player) => player.riverTowns));
-  // Highlighted hexes are drawn last so that their outline is not covered by a neighbor.
   const hexes = Object.values(MAP).sort((a, b) => Number(highlighted.has(a.id)) - Number(highlighted.has(b.id)));
   return (
     <svg className="map" viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} role="group" aria-label="Map">
@@ -31,12 +23,12 @@ export function MapView({ state, names, highlighted, onHex }: Props) {
         const target = highlighted.has(hex.id);
         const built = cell.building && cell.owner !== null
           ? `, ${BUILDING_NAMES[cell.building]} of ${seatName(state, names, cell.owner)}` : "";
+        const owner = cell.owner !== null ? state.players[cell.owner] : null;
         return (
           <g
             key={hex.id} data-hex={hex.id} transform={`translate(${x} ${y})`} className={target ? "hex target" : "hex"}
             {...(target && {
               role: "button", "aria-label": `Hex ${hex.id}`, tabIndex: 0, onClick: () => onHex(hex.id),
-              // Tab moves between the highlighted hexes; Enter or Space picks one.
               onKeyDown: (event: KeyboardEvent<SVGGElement>) => {
                 if (event.key !== "Enter" && event.key !== " ") return;
                 event.preventDefault();
@@ -45,9 +37,16 @@ export function MapView({ state, names, highlighted, onHex }: Props) {
             })}
           >
             <title>{`${hex.id}: ${cell.terrain}${built}${cell.town !== null ? ", in a town" : ""}`}</title>
-            <polygon points={HEX_POINTS} fill={TERRAIN_COLORS[cell.terrain]} />
-            {cell.building && cell.owner !== null && (
-              <path d={GLYPHS[cell.building]} fill={playerColor(state.players[cell.owner])} stroke="#fff" strokeWidth="1.5" />
+            {cell.terrain === "river"
+              ? <polygon points={HEX_POINTS} fill="#d5e7ef" className="river" />
+              : <SymbolUse id={`terrain-${cell.terrain}`} x={-30} y={-30} width={60} height={60} />}
+            {cell.building && owner && (
+              <g className="piece" style={{ color: playerColor(owner) }}>
+                <SymbolUse id={`building-${cell.building}`} x={-18} y={-18} width={36} height={36} color={playerColor(owner)} />
+                {colorblind && owner.faction && (
+                  <SymbolUse id={`mark-${homeOf(owner.faction)}`} x={-8} y={10} width={16} height={16} />
+                )}
+              </g>
             )}
             {(cell.town !== null || riverTowns.has(hex.id)) && (
               <path className="town" d="M12,-18 V-8 M12,-18 L20,-15 L12,-12" fill="#fff" stroke="#222" strokeWidth="1.5" />
@@ -59,7 +58,6 @@ export function MapView({ state, names, highlighted, onHex }: Props) {
       {state.players.flatMap((player) => player.bridges.map(([from, to]) => {
         const a = hexCenter(MAP[from]);
         const b = hexCenter(MAP[to]);
-        // Leave the middle of each end hex free for its structure.
         const point = (t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
         const line = { x1: point(0.22).x, y1: point(0.22).y, x2: point(0.78).x, y2: point(0.78).y };
         return (
@@ -71,4 +69,13 @@ export function MapView({ state, names, highlighted, onHex }: Props) {
       }))}
     </svg>
   );
+}
+
+function homeOf(faction: string): string {
+  const homes: Record<string, string> = {
+    fakirs: "desert", nomads: "desert", chaos: "wasteland", giants: "wasteland", swarmlings: "lakes", mermaids: "lakes",
+    dwarves: "mountains", engineers: "mountains", halflings: "plains", cultists: "plains", alchemists: "swamp",
+    darklings: "swamp", auren: "forest", witches: "forest",
+  };
+  return homes[faction] ?? "plains";
 }

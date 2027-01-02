@@ -143,3 +143,32 @@ test("a finished game offers a new game to players, and spectators get no reset 
   show(readyGame(["witches", "nomads"]), []);
   expect(screen.queryByRole("button", { name: /new game|reset/i })).toBeNull();
 });
+
+test("the map draws a piece on built hexes and terrain art on empty ones, and a board shows its faction board", () => {
+  const state = readyGame(["witches", "nomads"]);
+  show(state);
+  const built = Object.entries(state.hexes).filter(([, hex]) => hex.building).map(([id]) => id);
+  for (const id of Object.keys(state.hexes)) {
+    const hex = document.querySelector(`[data-hex="${id}"]`)!;
+    expect(Boolean(hex.querySelector(".piece")), id).toBe(built.includes(id));
+    const river = state.hexes[id].terrain === "river";
+    expect(Boolean(hex.querySelector(river ? "polygon.river" : "use")), id).toBe(true);
+  }
+  const board = within(screen.getByRole("article", { name: "Ann" }));
+  expect(board.getByLabelText(`Power bowls I / II / III: ${state.players[0].bowls.join(" / ")}`)).toBeTruthy();
+});
+
+test("tile art fills its own box, and cult markers sit on the cult board", () => {
+  const state = readyGame(["witches", "nomads"]);
+  show(state);
+  const shared = screen.getByRole("complementary", { name: "Shared boards" });
+  // A <use> without its own box shows only a quarter of the symbol.
+  const tiles = [...shared.querySelectorAll(".tile-row svg")];
+  expect(tiles.length).toBe(state.scoreTiles.length + state.bonusRow.length + Object.keys(state.townPool).length + Object.keys(state.favorPool).length);
+  for (const svg of tiles) {
+    const use = svg.querySelector("use")!;
+    expect(["x", "y", "width", "height"].map((name) => use.getAttribute(name)).join(" ")).toBe(svg.getAttribute("viewBox"));
+  }
+  const board = within(screen.getByRole("group", { name: "Cult tracks" }));
+  for (const player of state.players) expect(board.getByRole("img", { name: `${player.seat ? "Bob" : "Ann"} (${player.seat ? "Nomads" : "Witches"}): Fire ${player.cults.fire}` })).toBeTruthy();
+});
