@@ -14,7 +14,7 @@ export function SpriteDefs() {
     return () => { live = false; };
   }, []);
   if (!markup) return null;
-  return <div className="sprite-defs" hidden dangerouslySetInnerHTML={{ __html: markup }} />;
+  return <div className="sprite-defs" aria-hidden="true" dangerouslySetInnerHTML={{ __html: markup }} />;
 }
 
 export function SymbolUse({ id, x, y, width, height, color }: {

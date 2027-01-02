@@ -73,7 +73,8 @@ button[aria-pressed="true"] { background: #22252a; color: #fff; }
 .cults { width: 100%; margin-bottom: 12px; border-collapse: collapse; }
 .cults th, .cults td { border: 1px solid #e3e0d8; padding: 0 4px; height: 22px; text-align: center; font-weight: normal; }
 .chip { display: inline-block; min-width: 16px; margin: 0 1px; border-radius: 3px; color: #fff; font-size: 12px; }
-.sprite-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.sprite-defs { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.sprite-defs svg { width: 1px; height: 1px; }
 .tile-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; list-style: none; }
 .tile-row li, .tile { display: inline-flex; align-items: center; }
 .faction-board svg { width: 100%; height: auto; display: block; }
